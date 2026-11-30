@@ -13,13 +13,26 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import add_sim  # noqa: E402
 import build_site  # noqa: E402
+import preview  # noqa: E402
 
 SIM = "<!DOCTYPE html><html><head><title>Projectile Motion</title>" \
       "<meta name=\"description\" content=\"Launch a ball &amp; watch it fly.\"></head><body><canvas></canvas></body></html>"
 
 
+def fake_capture(sim_html, out, browser=None, timeout=120):
+    out.write_bytes(b"RIFF" + b"\0" * 2000)
+    return out
+
+
+def failing_capture(sim_html, out, browser=None, timeout=120):
+    raise preview.PreviewError("no Chrome/Edge found for screenshots")
+
+
 class SiteTestCase(unittest.TestCase):
     def setUp(self):
+        self._real_capture = preview.capture
+        preview.capture = fake_capture          # never launch a real browser in tests
+        self.addCleanup(setattr, preview, "capture", self._real_capture)
         self.tmp = Path(tempfile.mkdtemp())
         self.root = self.tmp / "site"
         self.root.mkdir()
@@ -342,6 +355,49 @@ class ReviewRegressionTests(SiteTestCase):
         self.assertEqual(self.catalog()["sims"][0]["source"], "Waves v2.html")
         r = add_sim.add_sim(self.drop("grade-11-physics", "Waves v2.html"), self.root, today="2026-11-30")
         self.assertEqual((r["action"], r["slug"]), ("updated", "waves"))
+
+
+class PreviewTests(SiteTestCase):
+    def page(self):
+        return (self.root / "grade-12-physics/index.html").read_text(encoding="utf-8")
+
+    def test_add_makes_screenshot_banner(self):
+        r = add_sim.add_sim(self.drop("grade-12-physics", "lab.html"), self.root, today="2026-11-30")
+        self.assertEqual(r["preview"], "preview.webp")
+        self.assertTrue((self.root / "grade-12-physics/lab/preview.webp").is_file())
+        self.assertIn('<img src="lab/preview.webp?v=2026-11-30" alt=""', self.page())
+        self.assertNotIn('class="band"', self.page())
+
+    def test_screenshot_failure_still_publishes_without_banner(self):
+        preview.capture = failing_capture
+        r = add_sim.add_sim(self.drop("grade-12-physics", "lab.html"), self.root, today="2026-11-30")
+        self.assertIsNone(r["preview"])
+        self.assertTrue(any("no preview image" in w for w in r["warnings"]))
+        self.assertIn('href="lab/"', self.page())
+        self.assertIn('class="band"', self.page())
+
+    def test_teacher_image_replaces_screenshot(self):
+        add_sim.add_sim(self.drop("grade-12-physics", "lab.html"), self.root, today="2026-11-01")
+        img = self.tmp / "pic.PNG"
+        img.write_bytes(b"\x89PNG" + b"\0" * 100)
+        add_sim.add_sim(self.drop("grade-12-physics", "lab.html"), self.root, preview=img, today="2026-11-30")
+        d = self.root / "grade-12-physics/lab"
+        self.assertTrue((d / "preview.png").is_file())
+        self.assertFalse((d / "preview.webp").exists())
+        self.assertIn('lab/preview.png?v=2026-11-30', self.page())
+
+    def test_no_preview_flag_and_wrong_case_ignored(self):
+        add_sim.add_sim(self.drop("grade-12-physics", "lab.html"), self.root, make_preview=False, today="2026-11-30")
+        (self.root / "grade-12-physics/lab/PREVIEW.WEBP").write_bytes(b"x")
+        build_site.build(self.root)
+        self.assertNotIn("<img", self.page())
+
+    def test_bad_preview_type_rejected_but_sim_published(self):
+        img = self.tmp / "pic.gif"
+        img.write_bytes(b"GIF89a")
+        r = add_sim.add_sim(self.drop("grade-12-physics", "lab.html"), self.root, preview=img, today="2026-11-30")
+        self.assertIsNone(r["preview"])
+        self.assertIn('href="lab/"', self.page())
 
 
 if __name__ == "__main__":

@@ -230,20 +230,37 @@ def render_home(catalog: dict) -> str:
     return page(title, body, description=site.get("subtitle", ""))
 
 
-def sim_card(s: dict, icon: str) -> str:
+PREVIEW_NAMES = ("preview.webp", "preview.png", "preview.jpg")
+
+
+def preview_name(sim_dir: Path) -> str | None:
+    """The sim's banner image, if one exists (exact lowercase name: links are case-sensitive)."""
+    if not sim_dir.is_dir():
+        return None
+    names = set(os.listdir(sim_dir))
+    return next((n for n in PREVIEW_NAMES if n in names), None)
+
+
+def sim_card(s: dict, icon: str, preview: str | None = None) -> str:
+    if preview:
+        version = esc(s.get("updated") or s.get("added") or "")
+        top = (f'<div class="thumb"><img src="{esc(s["slug"])}/{preview}?v={version}" alt="" '
+               'loading="lazy" decoding="async" width="720" height="450"></div>')
+    else:
+        top = '<div class="band"></div>'
+    icon_html = "" if preview else f'<div class="icon">{ICONS[icon]}</div>'
     return (
         f'<a class="card" href="{esc(s["slug"])}/" data-added="{esc(s.get("added", ""))}">'
-        '<div class="band"></div><div class="body">'
+        f'{top}<div class="body">'
         '<span class="badge-new" hidden>New</span>'
-        f'<div class="icon">{ICONS[icon]}</div>'
-        f'<h3>{esc(s["title"])}</h3>'
+        f'{icon_html}<h3>{esc(s["title"])}</h3>'
         f'<p>{esc(s.get("description") or "Open the simulation to explore.")}</p>'
         '<span class="go">Launch simulation <span class="arrow">&rarr;</span></span>'
         "</div></a>"
     )
 
 
-def render_class(catalog: dict, c: dict) -> str:
+def render_class(catalog: dict, c: dict, root: Path | None = None) -> str:
     sims = visible_sims(catalog, c["slug"])
     site_title = (catalog.get("site") or {}).get("title") or "Science Simulations"
     if not sims:
@@ -261,7 +278,8 @@ def render_class(catalog: dict, c: dict) -> str:
             if not items:
                 continue
             heading = f'<h2 class="unit">{esc(unit)}</h2>' if unit else '<h2 class="sr-only">Simulations</h2>'
-            parts.append(heading + '<div class="grid">' + "".join(sim_card(s, "play") for s in items) + "</div>")
+            parts.append(heading + '<div class="grid">' + "".join(
+                sim_card(s, "play", preview_name(root / s["class"] / s["slug"]) if root else None) for s in items) + "</div>")
         content = "\n".join(parts) + "\n" + NEW_BADGE_JS
     n = len(sims)
     count = f"{n} simulation{'s' if n != 1 else ''}" if n else "Simulations coming soon"
@@ -294,7 +312,7 @@ def build(root: Path) -> tuple[list[str], list[str]]:
     warnings = validate(catalog, root)
     outputs = {root / "index.html": render_home(catalog)}
     for c in catalog["classes"]:
-        outputs[root / c["slug"] / "index.html"] = render_class(catalog, c)
+        outputs[root / c["slug"] / "index.html"] = render_class(catalog, c, root)
     changed = [str(p.relative_to(root)).replace("\\", "/") for p, t in outputs.items() if write_if_changed(p, t)]
     return changed, warnings
 

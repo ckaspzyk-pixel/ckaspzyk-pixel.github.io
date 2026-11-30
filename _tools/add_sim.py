@@ -13,6 +13,8 @@ Usage:
 - Replacing a sim that was published from a DIFFERENT file name (including browser
   renames like "Sim (1).html") always requires --update, whichever way it is targeted.
 - A file inside the project's inbox/ is moved to inbox/processed/ afterwards (unless --keep).
+- A banner image for the class page is made by screenshotting the sim in headless Chrome
+  (or use --preview picture.png; --no-preview to skip). A failed screenshot only warns.
 - Nothing is changed if any step fails. Commit and push are done separately.
 """
 from __future__ import annotations
@@ -30,6 +32,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_site  # noqa: E402
+import preview as preview_tool  # noqa: E402
 
 SITE_URL = "https://ckaspzyk-pixel.github.io"
 
@@ -83,7 +86,8 @@ def exact_child(folder: Path, name: str) -> None:
 
 def add_sim(src: Path, root: Path, cls: str | None = None, slug: str | None = None, title: str | None = None,
             description: str | None = None, unit: str | None = None, keep: bool = False,
-            update: bool = False, today: str | None = None) -> dict:
+            update: bool = False, today: str | None = None, preview: Path | None = None,
+            make_preview: bool = True) -> dict:
     src, root = src.resolve(), root.resolve()
     if not src.is_file():
         raise AddError(f"{src} not found")
@@ -173,6 +177,16 @@ def add_sim(src: Path, root: Path, cls: str | None = None, slug: str | None = No
             pass
         raise
 
+    # Banner image: after the site is consistent, so a screenshot problem never blocks publishing.
+    preview_note = None
+    if preview is not None or make_preview:
+        try:
+            preview_note = preview_tool.set_preview(dest.parent, preview.resolve() if preview else None)
+            changed2, warnings = build_site.build(root)
+            changed = sorted(set(changed) | set(changed2))
+        except (preview_tool.PreviewError, OSError) as exc:
+            warnings = list(warnings) + [f"no preview image: {exc}"]
+
     moved_to = None
     if not keep and inbox in src.parents:
         processed = inbox / "processed"
@@ -187,7 +201,8 @@ def add_sim(src: Path, root: Path, cls: str | None = None, slug: str | None = No
 
     return {"action": action, "class": cls, "slug": slug, "title": entry["title"],
             "url": f"{SITE_URL}/{cls}/{slug}/", "class_url": f"{SITE_URL}/{cls}/",
-            "changed": changed, "warnings": warnings, "moved_to": str(moved_to) if moved_to else None}
+            "changed": changed, "warnings": warnings, "moved_to": str(moved_to) if moved_to else None,
+            "preview": preview_note}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -200,10 +215,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--unit")
     ap.add_argument("--update", action="store_true", help="allow replacing a sim published from a different file")
     ap.add_argument("--keep", action="store_true", help="do not move the source file to inbox/processed")
+    ap.add_argument("--preview", type=Path, help="banner image to use instead of a screenshot")
+    ap.add_argument("--no-preview", action="store_true", help="do not make a banner image")
     ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
     a = ap.parse_args(argv)
     try:
-        r = add_sim(a.file, a.root, a.cls, a.slug, a.title, a.description, a.unit, a.keep, a.update)
+        r = add_sim(a.file, a.root, a.cls, a.slug, a.title, a.description, a.unit, a.keep, a.update,
+                    preview=a.preview, make_preview=not a.no_preview)
     except (AddError, build_site.CatalogError, OSError, ValueError, KeyError, TypeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
@@ -211,6 +229,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"warning: {w}")
     print(f"{r['action']}: {r['title']}  ->  {r['url']}")
     print(f"class page: {r['class_url']}")
+    if r["preview"]:
+        print(f"banner image: {r['preview']}")
     if r["moved_to"]:
         print(f"original moved to: {r['moved_to']}")
     return 0

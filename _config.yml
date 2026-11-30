@@ -1,0 +1,3 @@
+# GitHub Pages (Jekyll) settings. Files/folders starting with _ are never published.
+exclude:
+  - README.md

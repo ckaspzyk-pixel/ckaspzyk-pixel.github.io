@@ -172,5 +172,177 @@ class AddSimTests(SiteTestCase):
         self.assertEqual(add_sim.slugify("Snell's Law (v2) Ünit"), "snell-s-law-v2-unit")
 
 
+class ReviewRegressionTests(SiteTestCase):
+    """Regression tests for reviewer findings M1-M4, L1-L4, L6, L8 (2026-11-30)."""
+
+    def sim_bytes(self, cls, slug):
+        return (self.root / cls / slug / "index.html").read_text(encoding="utf-8")
+
+    def test_m1_different_file_same_slug_refused_without_update(self):
+        add_sim.add_sim(self.drop("grade-11-physics", "Projectile Motion.html"), self.root, today="2026-11-30")
+        with self.assertRaises(add_sim.AddError):
+            add_sim.add_sim(self.drop("grade-11-physics", "projectile_motion.html", SIM.replace("canvas", "svg")),
+                            self.root, today="2026-11-30")
+        self.assertIn("<canvas>", self.sim_bytes("grade-11-physics", "projectile-motion"))
+        r = add_sim.add_sim(self.inbox / "grade-11-physics/projectile_motion.html", self.root, update=True, today="2026-11-30")
+        self.assertEqual(r["action"], "updated")
+        self.assertIn("<svg>", self.sim_bytes("grade-11-physics", "projectile-motion"))
+
+    def test_m2_same_file_name_updates_with_custom_slug_and_rename_never_overwrites(self):
+        add_sim.add_sim(self.drop("grade-11-physics", "Proj v3.html"), self.root, slug="proj", today="2026-11-01")
+        r = add_sim.add_sim(self.drop("grade-11-physics", "Proj v3.html", SIM.replace("canvas", "svg")), self.root, today="2026-11-30")
+        self.assertEqual((r["action"], r["slug"]), ("updated", "proj"))
+        # A browser rename is a different file: it never overwrites; it becomes its own sim.
+        r = add_sim.add_sim(self.drop("grade-11-physics", "Proj v3 (1).html"), self.root, today="2026-11-30")
+        self.assertEqual((r["action"], r["slug"]), ("added", "proj-v3-1"))
+        self.assertIn("<svg>", self.sim_bytes("grade-11-physics", "proj"))
+
+    def test_m3_wrong_case_folder_is_an_error(self):
+        add_sim.add_sim(self.drop("grade-11-physics", "proj.html"), self.root, today="2026-11-30")
+        (self.root / "grade-11-physics/proj").rename(self.root / "grade-11-physics/Proj")
+        with self.assertRaises(build_site.CatalogError) as ctx:
+            build_site.build(self.root)
+        self.assertIn("must be named exactly 'proj'", str(ctx.exception))
+
+    def test_m3_add_into_wrong_case_existing_folder_refused(self):
+        (self.root / "grade-11-physics/Proj").mkdir(parents=True)
+        with self.assertRaises(add_sim.AddError):
+            add_sim.add_sim(self.drop("grade-11-physics", "proj.html"), self.root, today="2026-11-30")
+
+    def test_m3_wrong_case_index_file_is_an_error(self):
+        add_sim.add_sim(self.drop("grade-11-physics", "proj.html"), self.root, today="2026-11-30")
+        p = self.root / "grade-11-physics/proj/index.html"
+        p.rename(p.with_name("tmp.html"))
+        p.with_name("tmp.html").rename(p.with_name("INDEX.HTML"))
+        with self.assertRaises(build_site.CatalogError):
+            build_site.build(self.root)
+
+    def test_m4_broken_site_refused_before_any_write(self):
+        add_sim.add_sim(self.drop("grade-11-physics", "proj.html"), self.root, today="2026-11-30")
+        cat = self.catalog()
+        cat["sims"].append({"class": "grade-11-physics", "slug": "ghost", "title": "Ghost"})
+        (self.root / "_catalog.json").write_text(json.dumps(cat), encoding="utf-8")
+        before_cat = (self.root / "_catalog.json").read_bytes()
+        src = self.drop("grade-11-physics", "proj.html", SIM.replace("canvas", "svg"))
+        with self.assertRaises(build_site.CatalogError):
+            add_sim.add_sim(src, self.root, today="2026-11-30")
+        self.assertEqual((self.root / "_catalog.json").read_bytes(), before_cat)
+        self.assertIn("<canvas>", self.sim_bytes("grade-11-physics", "proj"))
+        self.assertTrue(src.exists())
+
+    def test_m4_rollback_when_build_fails_after_write(self):
+        add_sim.add_sim(self.drop("grade-11-physics", "proj.html"), self.root, today="2026-11-30")
+        before_cat = (self.root / "_catalog.json").read_bytes()
+        original_build = build_site.build
+        build_site.build = lambda root: (_ for _ in ()).throw(build_site.CatalogError("boom"))
+        try:
+            with self.assertRaises(build_site.CatalogError):
+                add_sim.add_sim(self.drop("grade-11-physics", "proj.html", SIM.replace("canvas", "svg")), self.root)
+            with self.assertRaises(build_site.CatalogError):
+                add_sim.add_sim(self.drop("grade-11-physics", "brand-new.html"), self.root)
+        finally:
+            build_site.build = original_build
+        self.assertEqual((self.root / "_catalog.json").read_bytes(), before_cat)
+        self.assertIn("<canvas>", self.sim_bytes("grade-11-physics", "proj"))
+        self.assertFalse((self.root / "grade-11-physics/brand-new").exists())
+
+    def test_l1_minimal_hand_written_entry_does_not_crash(self):
+        (self.root / "grade-11-physics/proj").mkdir(parents=True)
+        (self.root / "grade-11-physics/proj/index.html").write_text(SIM, encoding="utf-8")
+        cat = self.catalog()
+        cat["sims"].append({"class": "grade-11-physics", "slug": "proj", "title": "Proj"})
+        (self.root / "_catalog.json").write_text(json.dumps(cat), encoding="utf-8")
+        with self.assertRaises(add_sim.AddError):   # no recorded source file: never overwrite silently
+            add_sim.add_sim(self.drop("grade-11-physics", "proj.html"), self.root, today="2026-11-30")
+        r = add_sim.add_sim(self.inbox / "grade-11-physics/proj.html", self.root, update=True, today="2026-11-30")
+        self.assertEqual(r["action"], "updated")
+        self.assertEqual(self.catalog()["sims"][0]["source"], "proj.html")
+
+    def test_l2_description_with_apostrophe(self):
+        add_sim.add_sim(self.drop("grade-11-physics", "s.html",
+                                  "<html><head><meta name=\"description\" content=\"Snell's law demo\"></head></html>"),
+                        self.root, today="2026-11-30")
+        self.assertEqual(self.catalog()["sims"][0]["description"], "Snell's law demo")
+
+    def test_l3_ungrouped_sims_render_before_units(self):
+        add_sim.add_sim(self.drop("grade-11-physics", "a.html"), self.root, unit="Kinematics", today="2026-11-30")
+        add_sim.add_sim(self.drop("grade-11-physics", "b.html"), self.root, today="2026-11-30")
+        text = (self.root / "grade-11-physics/index.html").read_text(encoding="utf-8")
+        self.assertLess(text.index('href="b/"'), text.index("Kinematics"))
+
+    def test_l4_wrong_types_and_bom_catalog(self):
+        add_sim.add_sim(self.drop("grade-11-physics", "a.html"), self.root, today="2026-11-30")
+        for bad in ({"added": 20261130}, {"hidden": "false"}, {"slug": 5}):
+            cat = self.catalog()
+            cat["sims"][0].update(bad)
+            (self.root / "_catalog.json").write_text(json.dumps(cat), encoding="utf-8")
+            with self.assertRaises(build_site.CatalogError, msg=bad):
+                build_site.build(self.root)
+            cat["sims"][0].update({"added": "2026-11-30", "hidden": False, "slug": "a"})
+            (self.root / "_catalog.json").write_text(json.dumps(cat), encoding="utf-8")
+        (self.root / "_catalog.json").write_text(json.dumps(self.catalog()), encoding="utf-8-sig")
+        build_site.build(self.root)
+
+    def test_l6_processed_file_refused(self):
+        src = self.drop("grade-11-physics", "z.html")
+        add_sim.add_sim(src, self.root, today="2026-11-30")
+        with self.assertRaises(add_sim.AddError):
+            add_sim.add_sim(self.inbox / "processed/2026-11-30-grade-11-physics-z.html", self.root, cls="grade-11-physics")
+
+    def test_l8_reserved_windows_names_rejected(self):
+        with self.assertRaises(add_sim.AddError):
+            add_sim.add_sim(self.drop("grade-11-physics", "c.html"), self.root, slug="con")
+
+
+    def test_n1_numbered_files_are_separate_sims(self):
+        add_sim.add_sim(self.drop("grade-11-physics", "Unit 3 Lab (1).html"), self.root, today="2026-11-30")
+        r = add_sim.add_sim(self.drop("grade-11-physics", "Unit 3 Lab (2).html", SIM.replace("canvas", "svg")),
+                            self.root, today="2026-11-30")
+        self.assertEqual(r["action"], "added")
+        self.assertIn("<canvas>", self.sim_bytes("grade-11-physics", "unit-3-lab-1"))
+        self.assertIn("<svg>", self.sim_bytes("grade-11-physics", "unit-3-lab-2"))
+
+    def test_n2_explicit_slug_of_other_sim_requires_update(self):
+        add_sim.add_sim(self.drop("grade-11-physics", "Waves.html"), self.root, today="2026-11-30")
+        with self.assertRaises(add_sim.AddError):
+            add_sim.add_sim(self.drop("grade-11-physics", "Optics.html", SIM.replace("canvas", "svg")),
+                            self.root, slug="waves", today="2026-11-30")
+        self.assertIn("<canvas>", self.sim_bytes("grade-11-physics", "waves"))
+        add_sim.add_sim(self.inbox / "grade-11-physics/Optics.html", self.root, slug="waves", update=True, today="2026-11-30")
+        self.assertEqual(self.catalog()["sims"][0]["source"], "Optics.html")
+
+    def test_n3_same_source_cannot_create_second_sim(self):
+        add_sim.add_sim(self.drop("grade-11-physics", "Sim.html"), self.root, today="2026-11-30")
+        with self.assertRaises(add_sim.AddError):
+            add_sim.add_sim(self.drop("grade-11-physics", "Sim.html"), self.root, slug="sim-v2", today="2026-11-30")
+        self.assertEqual([s["slug"] for s in self.catalog()["sims"]], ["sim"])
+
+    def test_n3_duplicate_sources_in_catalog_fail_validation(self):
+        add_sim.add_sim(self.drop("grade-11-physics", "a.html"), self.root, today="2026-11-30")
+        add_sim.add_sim(self.drop("grade-11-physics", "b.html"), self.root, today="2026-11-30")
+        cat = self.catalog()
+        cat["sims"][1]["source"] = "A.html"
+        (self.root / "_catalog.json").write_text(json.dumps(cat), encoding="utf-8")
+        with self.assertRaises(build_site.CatalogError):
+            build_site.build(self.root)
+
+
+    def test_uncatalogued_existing_folder_not_overwritten(self):
+        (self.root / "grade-11-physics/orphan").mkdir(parents=True)
+        (self.root / "grade-11-physics/orphan/index.html").write_text("<html>OLD</html>", encoding="utf-8")
+        with self.assertRaises(add_sim.AddError):
+            add_sim.add_sim(self.drop("grade-11-physics", "Orphan.html"), self.root, today="2026-11-30")
+        self.assertEqual(self.sim_bytes("grade-11-physics", "orphan"), "<html>OLD</html>")
+        r = add_sim.add_sim(self.inbox / "grade-11-physics/Orphan.html", self.root, update=True, today="2026-11-30")
+        self.assertEqual(r["slug"], "orphan")
+
+    def test_update_with_renamed_file_rewrites_source(self):
+        add_sim.add_sim(self.drop("grade-11-physics", "Waves.html"), self.root, today="2026-11-30")
+        add_sim.add_sim(self.drop("grade-11-physics", "Waves v2.html"), self.root, slug="waves", update=True, today="2026-11-30")
+        self.assertEqual(self.catalog()["sims"][0]["source"], "Waves v2.html")
+        r = add_sim.add_sim(self.drop("grade-11-physics", "Waves v2.html"), self.root, today="2026-11-30")
+        self.assertEqual((r["action"], r["slug"]), ("updated", "waves"))
+
+
 if __name__ == "__main__":
     unittest.main()

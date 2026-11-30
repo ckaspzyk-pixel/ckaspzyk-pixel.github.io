@@ -2,13 +2,18 @@
 
 Usage:
   python _tools/add_sim.py PATH/TO/sim.html [--class grade-11-physics] [--slug name]
-                           [--title "..."] [--description "..."] [--unit "..."] [--keep]
+                           [--title "..."] [--description "..."] [--unit "..."] [--update] [--keep]
 
 - If --class is omitted, the file's parent folder name is used (inbox/<class>/sim.html).
-- If --slug is omitted, it is made from the file name ("Projectile Motion.html" -> projectile-motion).
-- An existing class/slug is an UPDATE: the file is replaced, the URL stays the same.
+- An existing sim is UPDATED (same URL) when the file name matches the name it was
+  first published from ("source"), or when --slug names it explicitly.
+- Otherwise a slug is made from the file name ("Projectile Motion.html" -> projectile-motion).
+  If that slug already belongs to a sim published from a DIFFERENT file, the command
+  refuses unless --update is given (prevents silently overwriting another sim).
+- Replacing a sim that was published from a DIFFERENT file name (including browser
+  renames like "Sim (1).html") always requires --update, whichever way it is targeted.
 - A file inside the project's inbox/ is moved to inbox/processed/ afterwards (unless --keep).
-Commit and push are done separately.
+- Nothing is changed if any step fails. Commit and push are done separately.
 """
 from __future__ import annotations
 
@@ -16,6 +21,7 @@ import argparse
 import datetime as dt
 import html
 import json
+import os
 import re
 import shutil
 import sys
@@ -42,8 +48,7 @@ def sniff(path: Path) -> tuple[bytes, str]:
         raise AddError(f"{path.name}: only .html files are supported")
     data = path.read_bytes()
     text = data.decode("utf-8", errors="replace")
-    stripped = text.lstrip("﻿")
-    if stripped.startswith("---"):
+    if text.lstrip("﻿").startswith("---"):
         raise AddError(f"{path.name}: file starts with '---', which GitHub Pages (Jekyll) would treat as front matter")
     if not re.search(r"<(!doctype\s+html|html|body|script|canvas|svg)\b", text, re.I):
         raise AddError(f"{path.name}: does not look like an HTML page")
@@ -56,51 +61,119 @@ def meta_from_html(text: str) -> tuple[str, str]:
     title = html.unescape(re.sub(r"\s+", " ", t.group(1))).strip() if t else ""
     desc = ""
     if d:
-        c = re.search(r"content=[\"']([^\"']*)[\"']", d.group(0), re.I)
-        desc = html.unescape(c.group(1)).strip() if c else ""
+        c = re.search(r"content=([\"'])(.*?)\1", d.group(0), re.I | re.S)
+        desc = html.unescape(re.sub(r"\s+", " ", c.group(2))).strip() if c else ""
     return title, desc
+
+
+def atomic_write(path: Path, data: bytes) -> None:
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_bytes(data)
+    os.replace(tmp, path)
+
+
+def exact_child(folder: Path, name: str) -> None:
+    """Raise if folder holds `name` under different letter case (works locally on FAT32, 404s live)."""
+    if folder.is_dir():
+        for existing in os.listdir(folder):
+            if existing.lower() == name.lower() and existing != name:
+                raise AddError(f"{folder.name}/{existing} differs only in letter case from {name!r}; "
+                               "rename it to lowercase first (links are case-sensitive)")
 
 
 def add_sim(src: Path, root: Path, cls: str | None = None, slug: str | None = None, title: str | None = None,
             description: str | None = None, unit: str | None = None, keep: bool = False,
-            today: str | None = None) -> dict:
+            update: bool = False, today: str | None = None) -> dict:
     src, root = src.resolve(), root.resolve()
     if not src.is_file():
         raise AddError(f"{src} not found")
+    inbox = root.parent / "inbox"
+    if inbox / "processed" in src.parents:
+        raise AddError(f"{src.name} is in inbox/processed (already published); copy it into inbox/<class>/ instead")
     today = today or dt.date.today().isoformat()
+
     catalog = build_site.load_catalog(root)
+    build_site.validate(catalog, root)          # refuse to touch a site that is already broken
     class_slugs = [c["slug"] for c in catalog["classes"]]
     cls = cls or src.parent.name
     if cls not in class_slugs:
         raise AddError(f"class {cls!r} is not one of: {', '.join(class_slugs)} (use --class)")
-    slug = slug or slugify(src.stem)
-    if not build_site.SLUG_RE.match(slug):
-        raise AddError(f"slug {slug!r} must be lowercase letters/digits separated by hyphens (use --slug)")
 
     data, text = sniff(src)
-    html_title, html_desc = meta_from_html(text)
+    source = src.name
     sims = catalog.setdefault("sims", [])
-    entry = next((s for s in sims if s["class"] == cls and s["slug"] == slug), None)
+    in_class = [s for s in sims if s.get("class") == cls]
+    same_source = [s for s in in_class if (s.get("source") or "").lower() == source.lower()]
+    if len(same_source) > 1:
+        raise AddError(f"several {cls} sims were published from {source!r} "
+                       f"({', '.join(s['slug'] for s in same_source)}); use --slug to choose one")
+    if slug:
+        entry = next((s for s in in_class if s.get("slug") == slug), None)
+    elif same_source:
+        entry = same_source[0]
+    else:
+        slug = slugify(src.stem)
+        entry = next((s for s in in_class if s.get("slug") == slug), None)
+    if entry is None and same_source:
+        raise AddError(f"{source!r} already publishes {cls}/{same_source[0]['slug']}; rename the file to "
+                       "publish it as a separate sim")
+    if entry is not None:
+        slug = entry["slug"]
+        if (entry.get("source") or "").lower() != source.lower():
+            if not update:
+                raise AddError(f"{cls}/{slug} was published from {entry.get('source') or 'another file'!r}, "
+                               f"not {source!r}. Use --update to replace it, or --slug with a NEW name to "
+                               "publish this file separately")
+            if same_source and same_source[0] is not entry:
+                raise AddError(f"{source!r} already publishes {cls}/{same_source[0]['slug']}")
+    err = build_site.slug_problem(slug)
+    if err:
+        raise AddError(f"slug {slug!r} {err} (use --slug)")
+    exact_child(root / cls, slug)
+
+    html_title, html_desc = meta_from_html(text)
     action = "updated" if entry else "added"
     if entry is None:
-        entry = {"class": cls, "slug": slug, "title": "", "description": "", "unit": "",
-                 "added": today, "updated": today, "hidden": False}
+        entry = {"class": cls, "slug": slug, "added": today}
         sims.append(entry)
-    entry["title"] = title or entry["title"] or html_title or slug.replace("-", " ").title()
-    entry["description"] = description if description is not None else (entry["description"] or html_desc)
-    if unit is not None:
-        entry["unit"] = unit
+    entry["title"] = title or entry.get("title") or html_title or slug.replace("-", " ").title()
+    entry["description"] = description if description is not None else (entry.get("description") or html_desc)
+    entry["unit"] = unit if unit is not None else entry.get("unit", "")
+    entry.setdefault("added", today)
     entry["updated"] = today
+    entry["source"] = source
+    entry.setdefault("hidden", False)
 
     dest = root / cls / slug / "index.html"
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_bytes(data)
-    (root / "_catalog.json").write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + "\n",
-                                        encoding="utf-8", newline="\n")
-    changed, warnings = build_site.build(root)
+    catalog_path = root / "_catalog.json"
+    old_sim = dest.read_bytes() if dest.is_file() else None
+    if action == "added" and old_sim is not None and not update:
+        raise AddError(f"{cls}/{slug}/index.html already exists but is not in the catalog; "
+                       "use --update to replace it, or --slug to choose another name")
+    folder_existed = dest.parent.exists()
+    old_catalog = catalog_path.read_bytes()
+    try:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        exact_child(dest.parent, "index.html")
+        atomic_write(dest, data)
+        atomic_write(catalog_path, (json.dumps(catalog, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
+        changed, warnings = build_site.build(root)
+    except BaseException:
+        # Roll back so the site is exactly as it was.
+        atomic_write(catalog_path, old_catalog)
+        if old_sim is not None:
+            atomic_write(dest, old_sim)
+        elif not folder_existed:
+            shutil.rmtree(dest.parent, ignore_errors=True)
+        elif dest.exists():
+            dest.unlink()
+        try:
+            build_site.build(root)
+        except build_site.CatalogError:
+            pass
+        raise
 
     moved_to = None
-    inbox = root.parent / "inbox"
     if not keep and inbox in src.parents:
         processed = inbox / "processed"
         processed.mkdir(exist_ok=True)
@@ -125,12 +198,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--title")
     ap.add_argument("--description")
     ap.add_argument("--unit")
+    ap.add_argument("--update", action="store_true", help="allow replacing a sim published from a different file")
     ap.add_argument("--keep", action="store_true", help="do not move the source file to inbox/processed")
     ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
     a = ap.parse_args(argv)
     try:
-        r = add_sim(a.file, a.root, a.cls, a.slug, a.title, a.description, a.unit, a.keep)
-    except (AddError, build_site.CatalogError) as exc:
+        r = add_sim(a.file, a.root, a.cls, a.slug, a.title, a.description, a.unit, a.keep, a.update)
+    except (AddError, build_site.CatalogError, OSError, ValueError, KeyError, TypeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
     for w in r["warnings"]:

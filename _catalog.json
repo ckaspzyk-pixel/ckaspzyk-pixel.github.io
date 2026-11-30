@@ -26,5 +26,17 @@
       "icon": "flask"
     }
   ],
-  "sims": []
+  "sims": [
+    {
+      "class": "grade-12-physics",
+      "slug": "double-single-slit-interference",
+      "added": "2026-11-30",
+      "title": "Double and Single Slit Interference",
+      "description": "Shine light through one slit, two slits or a diffraction grating and watch the interference pattern form. Change the wavelength, slit width and spacing, then zoom in on the geometry behind each formula.",
+      "unit": "Waves",
+      "updated": "2026-11-30",
+      "source": "Double and Single Slit Interference.html",
+      "hidden": false
+    }
+  ]
 }

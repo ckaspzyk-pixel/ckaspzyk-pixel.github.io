@@ -1,0 +1,30 @@
+{
+  "site": {
+    "title": "Science Simulations",
+    "subtitle": "Interactive labs you can run right in your browser. No downloads, no sign-in."
+  },
+  "classes": [
+    {
+      "slug": "grade-12-physics",
+      "name": "Grade 12 Physics",
+      "tagline": "Fields, waves, quantum ideas and more. Explore the physics behind the equations.",
+      "theme": "violet",
+      "icon": "atom"
+    },
+    {
+      "slug": "grade-11-physics",
+      "name": "Grade 11 Physics",
+      "tagline": "Motion, forces, energy and waves. See the laws of physics in action.",
+      "theme": "blue",
+      "icon": "wave"
+    },
+    {
+      "slug": "grade-10-science",
+      "name": "Grade 10 General Science",
+      "tagline": "Chemistry, biology, physics and Earth science. Experiment, observe, explain.",
+      "theme": "green",
+      "icon": "flask"
+    }
+  ],
+  "sims": []
+}

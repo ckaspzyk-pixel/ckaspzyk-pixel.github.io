@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>banner</title>
+<style>
+  html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; color: #0f172a;
+    background: radial-gradient(1200px 600px at 50% -10%, #e0e7ff 0%, #f8fafc 60%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 44px; }
+  .eq { display: flex; align-items: center; gap: 22px; font-weight: 700; font-size: 92px; letter-spacing: -1px; }
+  .eq sub { font-size: .55em; vertical-align: -0.28em; }
+  .box { width: 96px; height: 96px; border: 5px dashed #cbd5e1; border-radius: 22px; background: #fff;
+    display: grid; place-items: center; color: #cbd5e1; font-size: 64px; font-weight: 700; }
+  .plus { color: #94a3b8; font-size: 72px; }
+  .arrow { color: #4f46e5; font-size: 80px; margin: 0 6px; }
+  .row { display: grid; grid-template-columns: 360px 300px 360px; gap: 36px; align-items: center; }
+  .side { background: #fff; border: 2px solid #e2e8f0; border-radius: 28px; padding: 26px 24px 24px; text-align: center; box-shadow: 0 6px 18px rgba(15,23,42,.06); }
+  .side h4 { margin: 0 0 18px; font-size: 26px; letter-spacing: .12em; color: #64748b; }
+  .mols { display: flex; justify-content: center; gap: 16px; margin-bottom: 18px; }
+  .mol { display: inline-flex; gap: 6px; padding: 8px 12px; border-radius: 999px; border: 2px solid; }
+  .mol.h { background: #f0f9ff; border-color: #bae6fd; } .mol.o { background: #fff1f2; border-color: #fecdd3; } .mol.w { background: #eef2ff; border-color: #c7d2fe; }
+  .a { width: 40px; height: 40px; border-radius: 50%; color: #fff; font-size: 20px; font-weight: 800; display: grid; place-items: center; }
+  .a.H { background: #0ea5e9; } .a.O { background: #f43f5e; width: 46px; height: 46px; }
+  .counts { border-top: 2px solid #f1f5f9; padding-top: 14px; display: flex; justify-content: center; gap: 30px; font-size: 30px; font-weight: 800; }
+  .ch { color: #0369a1; } .co { color: #be123c; }
+  .dot { display: inline-block; width: 20px; height: 20px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
+  .mid { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .pill { background: #ffe4e6; color: #be123c; font-weight: 800; font-size: 28px; padding: 10px 26px; border-radius: 999px; }
+</style></head>
+<body>
+  <div class="eq">
+    <span class="box">1</span><span>H<sub>2</sub></span><span class="plus">+</span>
+    <span class="box">1</span><span>O<sub>2</sub></span><span class="arrow">&rarr;</span>
+    <span class="box">1</span><span>H<sub>2</sub>O</span>
+  </div>
+  <div class="row">
+    <div class="side"><h4>LEFT SIDE</h4>
+      <div class="mols"><span class="mol h"><span class="a H">H</span><span class="a H">H</span></span><span class="mol o"><span class="a O">O</span><span class="a O">O</span></span></div>
+      <div class="counts"><span class="ch"><span class="dot" style="background:#0ea5e9"></span>H: 2</span><span class="co"><span class="dot" style="background:#f43f5e"></span>O: 2</span></div>
+    </div>
+    <div class="mid">
+      <svg viewBox="0 0 200 110" width="280" height="154" style="overflow:visible">
+        <rect x="70" y="96" width="60" height="8" rx="4" fill="#64748b"/>
+        <rect x="96" y="34" width="8" height="64" rx="3" fill="#64748b"/>
+        <g transform="rotate(-7 100 34)">
+          <rect x="26" y="31" width="148" height="6" rx="3" fill="#334155"/>
+          <line x1="36" y1="36" x2="26" y2="66" stroke="#94a3b8" stroke-width="2"/><line x1="36" y1="36" x2="46" y2="66" stroke="#94a3b8" stroke-width="2"/>
+          <path d="M16 66 Q36 78 56 66 Z" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5"/>
+          <line x1="164" y1="36" x2="154" y2="66" stroke="#94a3b8" stroke-width="2"/><line x1="164" y1="36" x2="174" y2="66" stroke="#94a3b8" stroke-width="2"/>
+          <path d="M144 66 Q164 78 184 66 Z" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5"/>
+        </g>
+        <circle cx="100" cy="34" r="6" fill="#4f46e5"/>
+      </svg>
+      <span class="pill">Not Balanced</span>
+    </div>
+    <div class="side"><h4>RIGHT SIDE</h4>
+      <div class="mols"><span class="mol w"><span class="a H">H</span><span class="a O">O</span><span class="a H">H</span></span></div>
+      <div class="counts"><span class="ch"><span class="dot" style="background:#0ea5e9"></span>H: 2</span><span class="co"><span class="dot" style="background:#f43f5e"></span>O: 1</span></div>
+    </div>
+  </div>
+</body></html>

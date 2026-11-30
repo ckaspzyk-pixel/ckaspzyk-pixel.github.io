@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Balancing Equations Worksheet</title>
+  <!-- Load Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    @media print {
+      /* On paper, boxes should print empty (no faint "1" hints) */
+      input.coeff-input::placeholder { color: transparent !important; }
+      /* Print the worked example as a short list of steps, not the interactive widget */
+      #exampleStepBar, #exampleMessageBox, #exampleVisual { display: none !important; }
+      #examplePrintSteps { display: block !important; }
+      /* Two columns of questions to save paper */
+      #questionsList { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      #questionsList > * { margin: 0 !important; padding: 10px 12px !important; }
+      #questionsList input.coeff-input { width: 2.1rem !important; height: 1.9rem !important; font-size: 14px !important; border-radius: 8px !important; }
+      #questionsList .eq-formula { font-size: 15px !important; }
+      #questionsList .eq-sign { font-size: 15px !important; padding: 0 !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Top Navigation & Sticky Progress Bar -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm print:static print:shadow-none">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 sm:py-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <!-- Title -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <!-- Balance Scale Icon -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m-7-4h14M5 7l7-2 7 2M5 7l-2 6h4l-2-6zm14 0l-2 6h4l-2-6z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">
+              Balancing Equations Worksheet
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500">
+              Make the left side and right side the same.
+            </p>
+          </div>
+        </div>
+
+        <!-- Score & Progress Bar -->
+        <div class="flex items-center gap-3 sm:w-64 print:hidden">
+          <div class="flex-1">
+            <div class="flex justify-between items-center text-xs font-semibold mb-1">
+              <span class="text-slate-600">Progress</span>
+              <span id="progressText" class="text-indigo-700">0 / 37 Done</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div id="progressBar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+    <!-- A1 Level Instructions Card -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <div class="flex items-center gap-2 mb-4">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-amber-100 text-amber-700 font-bold text-sm">?</span>
+        <h2 class="text-base sm:text-lg font-bold text-slate-900">How to Do It</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+        <!-- Step 1 -->
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-100 flex items-start gap-3">
+          <span class="w-7 h-7 rounded-full bg-indigo-600 text-white font-bold text-sm flex items-center justify-center shrink-0">1</span>
+          <div>
+            <p class="font-semibold text-slate-900 text-sm">Write numbers</p>
+            <p class="text-sm text-slate-600 mt-0.5">Put a big number in a box if you need more than one. Need only one? Leave the box <span class="font-bold text-slate-900">empty</span>.</p>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-100 flex items-start gap-3">
+          <span class="w-7 h-7 rounded-full bg-indigo-600 text-white font-bold text-sm flex items-center justify-center shrink-0">2</span>
+          <div>
+            <p class="font-semibold text-slate-900 text-sm">Count the atoms</p>
+            <p class="text-sm text-slate-600 mt-0.5">Count each letter on the <span class="font-semibold text-slate-800">left</span> and on the <span class="font-semibold text-slate-800">right</span>.</p>
+          </div>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-100 flex items-start gap-3">
+          <span class="w-7 h-7 rounded-full bg-emerald-600 text-white font-bold text-sm flex items-center justify-center shrink-0">3</span>
+          <div>
+            <p class="font-semibold text-slate-900 text-sm">Make them the same</p>
+            <p class="text-sm text-slate-600 mt-0.5"><span class="font-semibold text-emerald-700">Left = Right</span> means it is balanced! Click <span class="font-semibold text-slate-800">Check</span>.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Simple Rule Tip -->
+      <div class="mt-4 bg-indigo-50 border border-indigo-100 rounded-xl px-4 py-3 flex items-start sm:items-center gap-2.5 text-sm text-indigo-900">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-indigo-600 shrink-0 mt-0.5 sm:mt-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <p>
+          <span class="font-bold">Important:</span> Only change the <span class="underline decoration-indigo-400 decoration-2 font-semibold">big numbers</span> in the boxes. Do <span class="font-bold">not</span> change the small numbers (like the <span class="font-bold">2</span> in H<sub>2</sub>O).
+        </p>
+      </div>
+
+      <!-- Empty Box = 1 Tip -->
+      <div class="mt-3 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-slate-700">
+        <span class="font-bold text-slate-900">Empty box = 1</span>
+        <span class="inline-flex items-center gap-1.5 font-bold text-slate-900">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg border-2 border-dashed border-slate-300 bg-white text-slate-300 font-bold">1</span>
+          <span>H<sub>2</sub>O</span>
+        </span>
+        <span>means one H<sub>2</sub>O. We do not write 1.</span>
+      </div>
+    </section>
+
+    <!-- Interactive Worked Example Card -->
+    <section class="bg-white rounded-2xl border-2 border-indigo-200 shadow-sm overflow-hidden">
+      <!-- Example Header -->
+      <div class="bg-indigo-50/80 px-5 sm:px-6 py-4 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold uppercase tracking-wide">Example</span>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">How to Balance: H<sub>2</sub> + O<sub>2</sub> &rarr; H<sub>2</sub>O</h2>
+        </div>
+
+        <div class="flex items-center gap-2 print:hidden">
+          <!-- Mode Toggle: Watch Steps vs Try It -->
+          <div class="inline-flex rounded-xl bg-white p-1 border border-indigo-200">
+            <button id="exModeStepsBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 text-white transition">
+              Watch Steps
+            </button>
+            <button id="exModeTryBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-indigo-700 transition">
+              Try It
+            </button>
+          </div>
+          <!-- Hide/Show Example -->
+          <button id="toggleExampleBtn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-indigo-700 hover:bg-indigo-100 transition">
+            Hide
+          </button>
+        </div>
+      </div>
+
+      <!-- Example Body -->
+      <div id="exampleBody" class="p-5 sm:p-6 space-y-5">
+        <!-- Step Selector Pills (Only in Watch Steps Mode) -->
+        <div id="exampleStepBar" class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap gap-2" id="exampleStepPills">
+            <!-- Generated by JS -->
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="exPrevBtn" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50 disabled:opacity-40 transition">
+              &larr; Back
+            </button>
+            <button id="exNextBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-40 transition shadow-sm">
+              Next Step &rarr;
+            </button>
+          </div>
+        </div>
+
+        <!-- Step Explanation Banner -->
+        <div id="exampleMessageBox" class="rounded-xl p-4 border transition-colors bg-indigo-50 border-indigo-200 text-indigo-950">
+          <p id="exampleStepTitle" class="font-bold text-sm sm:text-base"></p>
+          <p id="exampleStepDesc" class="text-sm sm:text-base mt-1"></p>
+        </div>
+
+        <!-- Printed version of the example (all steps as a list; shown only when printing) -->
+        <ol id="examplePrintSteps" class="hidden space-y-2 text-sm text-slate-800"></ol>
+
+        <!-- Interactive Equation Display for Example -->
+        <div id="exampleVisual" class="bg-slate-50 rounded-2xl border border-slate-200 p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-xl sm:text-2xl font-bold text-slate-900">
+            <!-- Coefficient 1: H2 -->
+            <div class="flex items-center gap-1.5">
+              <div id="exCoeffWrap0" class="inline-flex items-center"></div>
+              <span class="tracking-tight">H<sub>2</sub></span>
+            </div>
+            <span class="text-slate-400">+</span>
+            <!-- Coefficient 2: O2 -->
+            <div class="flex items-center gap-1.5">
+              <div id="exCoeffWrap1" class="inline-flex items-center"></div>
+              <span class="tracking-tight">O<sub>2</sub></span>
+            </div>
+            <span class="text-indigo-600 px-1">&rarr;</span>
+            <!-- Coefficient 3: H2O -->
+            <div class="flex items-center gap-1.5">
+              <div id="exCoeffWrap2" class="inline-flex items-center"></div>
+              <span class="tracking-tight">H<sub>2</sub>O</span>
+            </div>
+          </div>
+
+          <!-- Visual Molecule Balls + Balance Scale -->
+          <div class="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-4 items-center">
+            <!-- Left Side Molecules -->
+            <div class="bg-white rounded-xl border border-slate-200 p-4 text-center">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Left Side</p>
+              <div id="exLeftVisual" class="flex flex-wrap justify-center gap-2.5 min-h-[56px] items-center"></div>
+              <div class="mt-3 pt-3 border-t border-slate-100 flex justify-center gap-4 text-sm font-bold">
+                <span class="inline-flex items-center gap-1.5 text-sky-700">
+                  <span class="w-3 h-3 rounded-full bg-sky-500 inline-block"></span>
+                  H: <span id="exLeftH">2</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5 text-rose-700">
+                  <span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span>
+                  O: <span id="exLeftO">2</span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Visual Balance Scale SVG -->
+            <div class="flex flex-col items-center justify-center py-2">
+              <svg viewBox="0 0 200 110" class="w-44 h-24 overflow-visible" aria-label="Balance Scale">
+                <!-- Base & Pillar -->
+                <rect x="70" y="96" width="60" height="8" rx="4" fill="#64748b" />
+                <rect x="96" y="34" width="8" height="64" rx="3" fill="#64748b" />
+                <circle cx="100" cy="34" r="6" fill="#4f46e5" />
+                <!-- Rotating Beam Group -->
+                <g id="exScaleBeam" class="transition-transform duration-500" style="transform-origin: 100px 34px; transform: rotate(0deg);">
+                  <rect x="26" y="31" width="148" height="6" rx="3" fill="#334155" />
+                  <!-- Left Pan -->
+                  <line x1="36" y1="36" x2="26" y2="66" stroke="#94a3b8" stroke-width="2" />
+                  <line x1="36" y1="36" x2="46" y2="66" stroke="#94a3b8" stroke-width="2" />
+                  <path d="M16 66 Q36 78 56 66 Z" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" />
+                  <!-- Right Pan -->
+                  <line x1="164" y1="36" x2="154" y2="66" stroke="#94a3b8" stroke-width="2" />
+                  <line x1="164" y1="36" x2="174" y2="66" stroke="#94a3b8" stroke-width="2" />
+                  <path d="M144 66 Q164 78 184 66 Z" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" />
+                </g>
+              </svg>
+              <div id="exScaleStatus" class="mt-1 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">
+                Not Balanced
+              </div>
+            </div>
+
+            <!-- Right Side Molecules -->
+            <div class="bg-white rounded-xl border border-slate-200 p-4 text-center">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Right Side</p>
+              <div id="exRightVisual" class="flex flex-wrap justify-center gap-2.5 min-h-[56px] items-center"></div>
+              <div class="mt-3 pt-3 border-t border-slate-100 flex justify-center gap-4 text-sm font-bold">
+                <span class="inline-flex items-center gap-1.5 text-sky-700">
+                  <span class="w-3 h-3 rounded-full bg-sky-500 inline-block"></span>
+                  H: <span id="exRightH">2</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5 text-rose-700">
+                  <span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span>
+                  O: <span id="exRightO">1</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Color Legend -->
+          <div class="mt-4 flex flex-wrap justify-center gap-4 text-xs text-slate-500">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded-full bg-sky-500 border border-sky-600 inline-block"></span>
+              Blue = H (Hydrogen)
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded-full bg-rose-500 border border-rose-600 inline-block"></span>
+              Red = O (Oxygen)
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Worksheet Controls Toolbar -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print:hidden">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Filter Chips -->
+        <div class="flex flex-wrap items-center gap-2" id="filterButtons">
+          <button data-filter="all" type="button" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white transition">
+            All (37)
+          </button>
+          <button data-filter="todo" type="button" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            To Do
+          </button>
+          <button data-filter="done" type="button" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            Done
+          </button>
+          <span class="hidden sm:inline-block h-5 w-px bg-slate-200 mx-1"></span>
+          <button data-filter="easy" type="button" class="filter-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition">
+            Easy
+          </button>
+          <button data-filter="medium" type="button" class="filter-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-50 text-amber-700 hover:bg-amber-100 transition">
+            Medium
+          </button>
+          <button data-filter="hard" type="button" class="filter-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 transition">
+            Hard
+          </button>
+        </div>
+
+        <!-- Global Actions -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Toggle Atom Helper -->
+          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/70 cursor-pointer select-none transition">
+            <input id="atomHelperToggle" type="checkbox" checked class="w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+            <span class="text-xs sm:text-sm font-semibold text-slate-700">Atom Counter</span>
+          </label>
+
+          <button id="checkAllBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+            Check All
+          </button>
+
+          <button id="printBtn" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition">
+            Print
+          </button>
+
+          <button id="resetAllBtn" type="button" class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-sm font-semibold transition">
+            Reset All
+          </button>
+        </div>
+      </div>
+
+      <!-- Global Toast / Summary Message Banner -->
+      <div id="globalBanner" class="hidden mt-4 rounded-xl px-4 py-3 text-sm font-medium flex items-center justify-between gap-3">
+        <span id="globalBannerText"></span>
+        <button id="closeGlobalBanner" type="button" class="text-xs font-bold underline shrink-0">Close</button>
+      </div>
+    </section>
+
+    <!-- Worksheet Questions Container -->
+    <section aria-label="Worksheet Questions">
+      <div id="questionsList" class="space-y-4">
+        <!-- All 37 Question Cards Rendered Dynamically by JavaScript -->
+      </div>
+      <!-- Empty Filter State -->
+      <div id="emptyState" class="hidden bg-white rounded-2xl border border-slate-200 p-10 text-center">
+        <p class="text-lg font-bold text-slate-800">No questions here!</p>
+        <p class="text-sm text-slate-500 mt-1">Click "All (37)" to see all equations.</p>
+      </div>
+    </section>
+
+    <!-- Footer Credit matching Original PDF -->
+    <footer class="pt-4 pb-10 text-center text-xs text-slate-400">
+      Based on Everett Community College Tutoring Center — Balancing Equations Worksheet (W 301)
+    </footer>
+  </main>
+
+  <!-- Custom Reset Confirmation Modal (No browser alert/confirm) -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 space-y-4" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 font-bold text-lg">!</div>
+        <div>
+          <h3 id="resetModalTitle" class="text-base font-bold text-slate-900">Reset All Answers?</h3>
+          <p class="text-sm text-slate-600 mt-0.5">This clears all 37 equations. You can start again.</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="cancelResetBtn" type="button" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition">
+          Cancel
+        </button>
+        <button id="confirmResetBtn" type="button" class="px-4 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 transition shadow-sm">
+          Yes, Reset All
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Script -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. WORKSHEET DATA (All 37 Equations from Balancing_Equations_Students_Copy.pdf)
+      // =========================================================================
+      const EQUATIONS = [
+        { id: 1,  left: ['H3PO4', 'KOH'],           right: ['K3PO4', 'H2O'],            answer: [1, 3, 1, 3],       level: 'easy' },
+        { id: 2,  left: ['K', 'B2O3'],              right: ['K2O', 'B'],                answer: [6, 1, 3, 2],       level: 'easy' },
+        { id: 3,  left: ['HCl', 'NaOH'],            right: ['NaCl', 'H2O'],             answer: [1, 1, 1, 1],       level: 'easy' },
+        { id: 4,  left: ['Na', 'NaNO3'],            right: ['Na2O', 'N2'],              answer: [10, 2, 6, 1],      level: 'hard' },
+        { id: 5,  left: ['C', 'S8'],                right: ['CS2'],                     answer: [4, 1, 4],          level: 'easy' },
+        { id: 6,  left: ['Na', 'O2'],               right: ['Na2O'],                    answer: [4, 1, 2],          level: 'easy' },
+        { id: 7,  left: ['N2', 'O2'],               right: ['N2O5'],                    answer: [2, 5, 2],          level: 'easy' },
+        { id: 8,  left: ['H3PO4', 'Mg(OH)2'],       right: ['Mg3(PO4)2', 'H2O'],        answer: [2, 3, 1, 6],       level: 'medium' },
+        { id: 9,  left: ['NaOH', 'H2CO3'],          right: ['Na2CO3', 'H2O'],           answer: [2, 1, 1, 2],       level: 'easy' },
+        { id: 10, left: ['KOH', 'HBr'],             right: ['KBr', 'H2O'],              answer: [1, 1, 1, 1],       level: 'easy' },
+        { id: 11, left: ['Na', 'O2'],               right: ['Na2O'],                    answer: [4, 1, 2],          level: 'easy' },
+        { id: 12, left: ['Al(OH)3', 'H2CO3'],       right: ['Al2(CO3)3', 'H2O'],        answer: [2, 3, 1, 6],       level: 'medium' },
+        { id: 13, left: ['Al', 'S8'],               right: ['Al2S3'],                   answer: [16, 3, 8],         level: 'medium' },
+        { id: 14, left: ['Cs', 'N2'],               right: ['Cs3N'],                    answer: [6, 1, 2],          level: 'easy' },
+        { id: 15, left: ['Mg', 'Cl2'],              right: ['MgCl2'],                   answer: [1, 1, 1],          level: 'easy' },
+        { id: 16, left: ['Rb', 'RbNO3'],            right: ['Rb2O', 'N2'],              answer: [10, 2, 6, 1],      level: 'hard' },
+        { id: 17, left: ['C6H6', 'O2'],             right: ['CO2', 'H2O'],              answer: [2, 15, 12, 6],     level: 'hard' },
+        { id: 18, left: ['N2', 'H2'],               right: ['NH3'],                     answer: [1, 3, 2],          level: 'easy' },
+        { id: 19, left: ['C10H22', 'O2'],           right: ['CO2', 'H2O'],              answer: [2, 31, 20, 22],    level: 'hard' },
+        { id: 20, left: ['Al(OH)3', 'HBr'],         right: ['AlBr3', 'H2O'],            answer: [1, 3, 1, 3],       level: 'easy' },
+        { id: 21, left: ['CH3CH2CH2CH3', 'O2'],     right: ['CO2', 'H2O'],              answer: [2, 13, 8, 10],     level: 'hard' },
+        { id: 22, left: ['C3H8', 'O2'],             right: ['CO2', 'H2O'],              answer: [1, 5, 3, 4],       level: 'medium' },
+        { id: 23, left: ['Li', 'AlCl3'],            right: ['LiCl', 'Al'],              answer: [3, 1, 3, 1],       level: 'easy' },
+        { id: 24, left: ['C2H6', 'O2'],             right: ['CO2', 'H2O'],              answer: [2, 7, 4, 6],       level: 'medium' },
+        { id: 25, left: ['NH4OH', 'H3PO4'],         right: ['(NH4)3PO4', 'H2O'],        answer: [3, 1, 1, 3],       level: 'medium' },
+        { id: 26, left: ['Rb', 'P'],                right: ['Rb3P'],                    answer: [3, 1, 1],          level: 'easy' },
+        { id: 27, left: ['CH4', 'O2'],              right: ['CO2', 'H2O'],              answer: [1, 2, 1, 2],       level: 'easy' },
+        { id: 28, left: ['Al(OH)3', 'H2SO4'],       right: ['Al2(SO4)3', 'H2O'],        answer: [2, 3, 1, 6],       level: 'medium' },
+        { id: 29, left: ['Na', 'Cl2'],              right: ['NaCl'],                    answer: [2, 1, 2],          level: 'easy' },
+        { id: 30, left: ['Rb', 'S8'],               right: ['Rb2S'],                    answer: [16, 1, 8],         level: 'medium' },
+        { id: 31, left: ['H3PO4', 'Ca(OH)2'],       right: ['Ca3(PO4)2', 'H2O'],        answer: [2, 3, 1, 6],       level: 'medium' },
+        { id: 32, left: ['NH3', 'HCl'],             right: ['NH4Cl'],                   answer: [1, 1, 1],          level: 'easy' },
+        { id: 33, left: ['Li', 'H2O'],              right: ['LiOH', 'H2'],              answer: [2, 2, 2, 1],       level: 'easy' },
+        { id: 34, left: ['Ca3(PO4)2', 'SiO2', 'C'], right: ['CaSiO3', 'CO', 'P'],       answer: [1, 3, 5, 3, 5, 2], level: 'hard' },
+        { id: 35, left: ['NH3', 'O2'],              right: ['N2', 'H2O'],               answer: [4, 3, 2, 6],       level: 'medium' },
+        { id: 36, left: ['FeS2', 'O2'],             right: ['Fe2O3', 'SO2'],            answer: [4, 11, 2, 8],      level: 'hard' },
+        { id: 37, left: ['C', 'SO2'],               right: ['CS2', 'CO'],               answer: [5, 2, 1, 4],       level: 'medium' },
+      ];
+
+      // =========================================================================
+      // 2. CHEMISTRY PARSING & MATH HELPERS
+      // =========================================================================
+
+      /**
+       * Parses a chemical formula (including parentheses and repeated elements)
+       * into an object of { ElementSymbol: count }.
+       */
+      function parseFormula(formula) {
+        const stack = [{}];
+        let i = 0;
+        while (i < formula.length) {
+          const ch = formula[i];
+          if (ch === '(') {
+            stack.push({});
+            i++;
+          } else if (ch === ')') {
+            i++;
+            let numStr = '';
+            while (i < formula.length && /\d/.test(formula[i])) {
+              numStr += formula[i++];
+            }
+            const mult = numStr ? parseInt(numStr, 10) : 1;
+            const group = stack.pop();
+            const top = stack[stack.length - 1];
+            for (const [el, count] of Object.entries(group)) {
+              top[el] = (top[el] || 0) + count * mult;
+            }
+          } else if (/[A-Z]/.test(ch)) {
+            let el = formula[i++];
+            while (i < formula.length && /[a-z]/.test(formula[i])) {
+              el += formula[i++];
+            }
+            let numStr = '';
+            while (i < formula.length && /\d/.test(formula[i])) {
+              numStr += formula[i++];
+            }
+            const count = numStr ? parseInt(numStr, 10) : 1;
+            const top = stack[stack.length - 1];
+            top[el] = (top[el] || 0) + count;
+          } else {
+            i++;
+          }
+        }
+        return stack[0];
+      }
+
+      /**
+       * Formats a formula string with HTML <sub> tags for numbers.
+       * Example: "H3PO4" -> "H<sub>3</sub>PO<sub>4</sub>"
+       */
+      function formatFormulaHTML(formula) {
+        return formula.replace(/(\d+)/g, '<sub class="text-[0.72em] font-semibold">$1</sub>');
+      }
+
+      /**
+       * Formats a formula as plain text with Unicode subscripts (for feedback messages).
+       * Example: "H3PO4" -> "H₃PO₄"
+       */
+      function formatFormulaText(formula) {
+        const SUB = '₀₁₂₃₄₅₆₇₈₉';
+        return formula.replace(/\d/g, (d) => SUB[Number(d)]);
+      }
+
+      /**
+       * Turns the raw box values into coefficients.
+       * An EMPTY box means 1 (that is how chemists write it).
+       * Anything that is not a positive whole number becomes NaN.
+       */
+      function readCoeffs(rawInputs) {
+        return rawInputs.map((v) => {
+          const trimmed = (v || '').trim();
+          if (trimmed === '') return 1;
+          const n = Number(trimmed);
+          return Number.isInteger(n) && n > 0 ? n : NaN;
+        });
+      }
+
+      /**
+       * Computes Greatest Common Divisor of two positive integers.
+       */
+      function gcd(a, b) {
+        let x = Math.abs(a);
+        let y = Math.abs(b);
+        while (y !== 0) {
+          const t = y;
+          y = x % y;
+          x = t;
+        }
+        return x;
+      }
+
+      /**
+       * Computes GCD of an array of positive integers.
+       */
+      function gcdArray(nums) {
+        return nums.reduce((acc, n) => gcd(acc, n), nums[0] || 1);
+      }
+
+      /**
+       * Calculates atom totals for left and right sides of an equation
+       * given an array of numeric coefficients (use readCoeffs first).
+       */
+      function getAtomCounts(eq, coeffs) {
+        const leftTotals = {};
+        const rightTotals = {};
+        const elementsSet = new Set();
+
+        eq.left.forEach((formula, idx) => {
+          const mult = coeffs[idx] || 0;
+          const atoms = parseFormula(formula);
+          for (const [el, cnt] of Object.entries(atoms)) {
+            elementsSet.add(el);
+            leftTotals[el] = (leftTotals[el] || 0) + cnt * mult;
+          }
+        });
+
+        eq.right.forEach((formula, idx) => {
+          const mult = coeffs[eq.left.length + idx] || 0;
+          const atoms = parseFormula(formula);
+          for (const [el, cnt] of Object.entries(atoms)) {
+            elementsSet.add(el);
+            rightTotals[el] = (rightTotals[el] || 0) + cnt * mult;
+          }
+        });
+
+        const elements = Array.from(elementsSet).map((el) => ({
+          symbol: el,
+          left: leftTotals[el] || 0,
+          right: rightTotals[el] || 0,
+          match: (leftTotals[el] || 0) === (rightTotals[el] || 0) && (leftTotals[el] || 0) > 0,
+        }));
+
+        return elements;
+      }
+
+      // =========================================================================
+      // 3. STATE MANAGEMENT (with safe localStorage persistence)
+      // =========================================================================
+      const STORAGE_KEY = 'balancing_equations_w301_state_v1';
+
+      const state = {
+        inputs: {},        // { [eqId]: string[] }
+        status: {},        // { [eqId]: 'idle' | 'correct' | 'unbalanced' | 'simplify' | 'incomplete' }
+        feedback: {},      // { [eqId]: string }
+        showConfirmAns: {},// { [eqId]: boolean }
+        filter: 'all',
+        showAtomHelper: true,
+      };
+
+      function initDefaultState() {
+        EQUATIONS.forEach((eq) => {
+          const totalBoxes = eq.left.length + eq.right.length;
+          if (!state.inputs[eq.id]) {
+            state.inputs[eq.id] = Array(totalBoxes).fill('');
+          }
+          if (!state.status[eq.id]) {
+            state.status[eq.id] = 'idle';
+          }
+          if (!state.feedback[eq.id]) {
+            state.feedback[eq.id] = '';
+          }
+        });
+      }
+
+      function saveState() {
+        try {
+          const payload = {
+            inputs: state.inputs,
+            status: state.status,
+            feedback: state.feedback,
+            showAtomHelper: state.showAtomHelper,
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (err) {
+          // Ignore storage errors (e.g., private browsing or iframe restrictions)
+        }
+      }
+
+      function loadState() {
+        initDefaultState();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            if (parsed.inputs) {
+              EQUATIONS.forEach((eq) => {
+                const savedArr = parsed.inputs[eq.id];
+                const expectedLen = eq.left.length + eq.right.length;
+                if (Array.isArray(savedArr) && savedArr.length === expectedLen) {
+                  state.inputs[eq.id] = savedArr.map((v) => (v === null || v === undefined ? '' : String(v)));
+                }
+              });
+            }
+            if (parsed.status) {
+              EQUATIONS.forEach((eq) => {
+                if (parsed.status[eq.id]) state.status[eq.id] = parsed.status[eq.id];
+              });
+            }
+            if (parsed.feedback) {
+              EQUATIONS.forEach((eq) => {
+                if (typeof parsed.feedback[eq.id] === 'string') {
+                  state.feedback[eq.id] = parsed.feedback[eq.id];
+                }
+              });
+            }
+            // Older saves could hold "Write a number in every box" messages.
+            // Empty boxes now mean 1, so clear those old messages.
+            EQUATIONS.forEach((eq) => {
+              if (state.status[eq.id] === 'incomplete') {
+                state.status[eq.id] = 'idle';
+                state.feedback[eq.id] = '';
+              }
+            });
+            if (typeof parsed.showAtomHelper === 'boolean') {
+              state.showAtomHelper = parsed.showAtomHelper;
+            }
+          }
+        } catch (err) {
+          // Safely fall back to default state
+        }
+      }
+
+      // =========================================================================
+      // 4. INTERACTIVE WORKED EXAMPLE LOGIC (H2 + O2 -> H2O)
+      // =========================================================================
+      const EXAMPLE_STEPS = [
+        {
+          title: 'Step 1: Count the atoms',
+          desc: 'The boxes are empty. An empty box means 1. Look at O (red): Left has 2 O. Right has 1 O. They are not the same!',
+          coeffs: [1, 1, 1],
+          highlight: null,
+          tone: 'indigo',
+        },
+        {
+          title: 'Step 2: Fix O (red)',
+          desc: 'Put 2 in front of H₂O. Now Right has 2 O! Both sides have 2 O. Look at H (blue): Left has 2 H, Right has 4 H.',
+          coeffs: [1, 1, 2],
+          highlight: 2,
+          tone: 'amber',
+        },
+        {
+          title: 'Step 3: Fix H (blue)',
+          desc: 'Put 2 in front of H₂. Now Left has 4 H! Count again: Left has 4 H and 2 O. Right has 4 H and 2 O.',
+          coeffs: [2, 1, 2],
+          highlight: 0,
+          tone: 'indigo',
+        },
+        {
+          title: 'Step 4: Balanced!',
+          desc: 'Left = Right! Both sides have 4 H and 2 O. The scale is flat. Answer: 2 H₂ + O₂ → 2 H₂O. (O₂ has no number. That means 1.)',
+          coeffs: [2, 1, 2],
+          highlight: null,
+          tone: 'emerald',
+        },
+      ];
+
+      let exMode = 'steps'; // 'steps' | 'try'
+      let exStepIdx = 0;
+      let exTryCoeffs = [1, 1, 1];
+      let exVisible = true;
+
+      /**
+       * Renders colored atom clusters for the example visual panel.
+       */
+      function renderExampleMolecules(coeffs) {
+        const leftWrap = document.getElementById('exLeftVisual');
+        const rightWrap = document.getElementById('exRightVisual');
+        leftWrap.innerHTML = '';
+        rightWrap.innerHTML = '';
+
+        const cH2 = Math.min(coeffs[0], 6);
+        const cO2 = Math.min(coeffs[1], 6);
+        const cH2O = Math.min(coeffs[2], 6);
+
+        // Render H2 molecules (2 blue balls)
+        for (let i = 0; i < cH2; i++) {
+          const mol = document.createElement('div');
+          mol.className = 'inline-flex items-center bg-sky-50 border border-sky-200 rounded-full px-2 py-1 gap-1 shadow-sm';
+          mol.innerHTML = '<span class="w-4 h-4 rounded-full bg-sky-500 text-[9px] text-white font-bold flex items-center justify-center">H</span><span class="w-4 h-4 rounded-full bg-sky-500 text-[9px] text-white font-bold flex items-center justify-center">H</span>';
+          leftWrap.appendChild(mol);
+        }
+        // Render O2 molecules (2 red balls)
+        for (let i = 0; i < cO2; i++) {
+          const mol = document.createElement('div');
+          mol.className = 'inline-flex items-center bg-rose-50 border border-rose-200 rounded-full px-2 py-1 gap-1 shadow-sm';
+          mol.innerHTML = '<span class="w-5 h-5 rounded-full bg-rose-500 text-[10px] text-white font-bold flex items-center justify-center">O</span><span class="w-5 h-5 rounded-full bg-rose-500 text-[10px] text-white font-bold flex items-center justify-center">O</span>';
+          leftWrap.appendChild(mol);
+        }
+        // Render H2O molecules (2 blue + 1 red ball)
+        for (let i = 0; i < cH2O; i++) {
+          const mol = document.createElement('div');
+          mol.className = 'inline-flex items-center bg-indigo-50 border border-indigo-200 rounded-full px-2 py-1 gap-0.5 shadow-sm';
+          mol.innerHTML = '<span class="w-4 h-4 rounded-full bg-sky-500 text-[9px] text-white font-bold flex items-center justify-center">H</span><span class="w-5 h-5 rounded-full bg-rose-500 text-[10px] text-white font-bold flex items-center justify-center">O</span><span class="w-4 h-4 rounded-full bg-sky-500 text-[9px] text-white font-bold flex items-center justify-center">H</span>';
+          rightWrap.appendChild(mol);
+        }
+      }
+
+      /**
+       * Fills the print-only list of example steps.
+       */
+      function renderExamplePrintSteps() {
+        const list = document.getElementById('examplePrintSteps');
+        list.innerHTML = '';
+        EXAMPLE_STEPS.forEach((step) => {
+          const li = document.createElement('li');
+          const title = document.createElement('span');
+          title.className = 'font-bold';
+          title.textContent = step.title + ' ';
+          li.appendChild(title);
+          li.appendChild(document.createTextNode(step.desc));
+          list.appendChild(li);
+        });
+      }
+
+      /**
+       * Renders the interactive Example section based on mode and current step/numbers.
+       */
+      function renderExample() {
+        const stepBar = document.getElementById('exampleStepBar');
+        const stepPills = document.getElementById('exampleStepPills');
+        const msgBox = document.getElementById('exampleMessageBox');
+        const titleEl = document.getElementById('exampleStepTitle');
+        const descEl = document.getElementById('exampleStepDesc');
+        const prevBtn = document.getElementById('exPrevBtn');
+        const nextBtn = document.getElementById('exNextBtn');
+        const modeStepsBtn = document.getElementById('exModeStepsBtn');
+        const modeTryBtn = document.getElementById('exModeTryBtn');
+
+        // Toggle mode buttons
+        if (exMode === 'steps') {
+          modeStepsBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 text-white transition';
+          modeTryBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-indigo-700 transition';
+          stepBar.classList.remove('hidden');
+        } else {
+          modeTryBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 text-white transition';
+          modeStepsBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-indigo-700 transition';
+          stepBar.classList.add('hidden');
+        }
+
+        const coeffs = exMode === 'steps' ? EXAMPLE_STEPS[exStepIdx].coeffs : exTryCoeffs;
+        const leftH = coeffs[0] * 2;
+        const leftO = coeffs[1] * 2;
+        const rightH = coeffs[2] * 2;
+        const rightO = coeffs[2] * 1;
+        const isBalanced = leftH === rightH && leftO === rightO && leftH > 0;
+        const isLowest = isBalanced && gcdArray(coeffs) === 1;
+
+        // Render Step Pills
+        if (exMode === 'steps') {
+          stepPills.innerHTML = '';
+          EXAMPLE_STEPS.forEach((s, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = 'Step ' + (idx + 1);
+            btn.className = idx === exStepIdx
+              ? 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-sm transition'
+              : 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+            btn.addEventListener('click', () => {
+              exStepIdx = idx;
+              renderExample();
+            });
+            stepPills.appendChild(btn);
+          });
+
+          prevBtn.disabled = exStepIdx === 0;
+          nextBtn.disabled = exStepIdx === EXAMPLE_STEPS.length - 1;
+
+          const cur = EXAMPLE_STEPS[exStepIdx];
+          titleEl.textContent = cur.title;
+          descEl.textContent = cur.desc;
+
+          if (cur.tone === 'emerald') {
+            msgBox.className = 'rounded-xl p-4 border transition-colors bg-emerald-50 border-emerald-200 text-emerald-950';
+          } else if (cur.tone === 'amber') {
+            msgBox.className = 'rounded-xl p-4 border transition-colors bg-amber-50 border-amber-200 text-amber-950';
+          } else {
+            msgBox.className = 'rounded-xl p-4 border transition-colors bg-indigo-50 border-indigo-200 text-indigo-950';
+          }
+        } else {
+          // Try It Yourself Mode message
+          if (isLowest) {
+            titleEl.textContent = 'Great job! It is balanced!';
+            descEl.textContent = 'Left and right have the same atoms (4 H and 2 O). We write it: 2 H₂ + O₂ → 2 H₂O. Now try the worksheet below!';
+            msgBox.className = 'rounded-xl p-4 border transition-colors bg-emerald-50 border-emerald-200 text-emerald-950';
+          } else if (isBalanced) {
+            const g = gcdArray(coeffs);
+            titleEl.textContent = 'Almost! Make the numbers smaller.';
+            descEl.textContent = 'Both sides match! Divide all numbers by ' + g + ' to get the smallest answer.';
+            msgBox.className = 'rounded-xl p-4 border transition-colors bg-amber-50 border-amber-200 text-amber-950';
+          } else {
+            titleEl.textContent = 'Try it yourself!';
+            descEl.textContent = 'Click + or - to change the numbers. Make Left and Right the same.';
+            msgBox.className = 'rounded-xl p-4 border transition-colors bg-indigo-50 border-indigo-200 text-indigo-950';
+          }
+        }
+
+        // Render Coefficient Display or Stepper Controls
+        [0, 1, 2].forEach((idx) => {
+          const wrap = document.getElementById('exCoeffWrap' + idx);
+          wrap.innerHTML = '';
+
+          if (exMode === 'steps') {
+            const isHighlighted = EXAMPLE_STEPS[exStepIdx].highlight === idx;
+            const badge = document.createElement('span');
+            badge.textContent = coeffs[idx];
+            if (isHighlighted) {
+              badge.className = 'inline-flex items-center justify-center w-10 h-10 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xl ring-4 ring-amber-200 transition';
+            } else if (coeffs[idx] === 1) {
+              // A 1 is not written: show it as an empty box with a faint 1
+              badge.className = 'inline-flex items-center justify-center w-10 h-10 rounded-xl bg-white border-2 border-dashed border-slate-300 text-slate-300 font-bold text-xl';
+              badge.title = 'Empty box = 1';
+            } else {
+              badge.className = 'inline-flex items-center justify-center w-10 h-10 rounded-xl bg-white border-2 border-indigo-200 text-indigo-700 font-extrabold text-xl';
+            }
+            wrap.appendChild(badge);
+          } else {
+            const group = document.createElement('div');
+            group.className = 'inline-flex items-center bg-white border-2 border-indigo-300 rounded-xl overflow-hidden shadow-sm';
+
+            const minusBtn = document.createElement('button');
+            minusBtn.type = 'button';
+            minusBtn.textContent = '−';
+            minusBtn.setAttribute('aria-label', 'Decrease number');
+            minusBtn.className = 'w-8 h-9 flex items-center justify-center text-lg font-bold text-slate-600 hover:bg-slate-100 active:bg-slate-200 transition';
+            minusBtn.addEventListener('click', () => {
+              if (exTryCoeffs[idx] > 1) {
+                exTryCoeffs[idx]--;
+                renderExample();
+              }
+            });
+
+            const valSpan = document.createElement('span');
+            valSpan.textContent = exTryCoeffs[idx];
+            valSpan.className = exTryCoeffs[idx] === 1
+              ? 'w-8 text-center font-bold text-lg text-slate-300 select-none'
+              : 'w-8 text-center font-extrabold text-lg text-indigo-700 select-none';
+            if (exTryCoeffs[idx] === 1) valSpan.title = 'Empty box = 1';
+
+            const plusBtn = document.createElement('button');
+            plusBtn.type = 'button';
+            plusBtn.textContent = '+';
+            plusBtn.setAttribute('aria-label', 'Increase number');
+            plusBtn.className = 'w-8 h-9 flex items-center justify-center text-lg font-bold text-slate-600 hover:bg-slate-100 active:bg-slate-200 transition';
+            plusBtn.addEventListener('click', () => {
+              if (exTryCoeffs[idx] < 6) {
+                exTryCoeffs[idx]++;
+                renderExample();
+              }
+            });
+
+            group.appendChild(minusBtn);
+            group.appendChild(valSpan);
+            group.appendChild(plusBtn);
+            wrap.appendChild(group);
+          }
+        });
+
+        // Update Counts
+        document.getElementById('exLeftH').textContent = leftH;
+        document.getElementById('exLeftO').textContent = leftO;
+        document.getElementById('exRightH').textContent = rightH;
+        document.getElementById('exRightO').textContent = rightO;
+
+        // Render Visual Molecules
+        renderExampleMolecules(coeffs);
+
+        // Update Scale Tilt
+        const leftWeight = leftH + leftO * 4;
+        const rightWeight = rightH + rightO * 4;
+        const beam = document.getElementById('exScaleBeam');
+        const statusPill = document.getElementById('exScaleStatus');
+
+        if (isBalanced) {
+          beam.style.transform = 'rotate(0deg)';
+          statusPill.textContent = 'Balanced! Left = Right';
+          statusPill.className = 'mt-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+        } else {
+          const diff = rightWeight - leftWeight;
+          const angle = Math.max(-14, Math.min(14, diff * 1.8));
+          beam.style.transform = 'rotate(' + angle + 'deg)';
+          statusPill.textContent = 'Not Balanced';
+          statusPill.className = 'mt-1 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700';
+        }
+      }
+
+      // =========================================================================
+      // 5. CHECKING, HINTS & WORKSHEET LOGIC
+      // =========================================================================
+
+      /**
+       * Evaluates a single equation against user inputs.
+       * An empty box counts as 1. Updates state.status and state.feedback
+       * with A1-level messages.
+       */
+      function checkEquation(eqId) {
+        const eq = EQUATIONS.find((item) => item.id === eqId);
+        if (!eq) return false;
+
+        const rawInputs = state.inputs[eqId];
+        const coeffs = readCoeffs(rawInputs);
+
+        const finish = (status, message) => {
+          state.status[eqId] = status;
+          state.feedback[eqId] = message;
+          saveState();
+          updateQuestionCardUI(eqId);
+          updateProgressUI();
+          return status === 'correct';
+        };
+
+        if (coeffs.some((n) => Number.isNaN(n))) {
+          return finish('incomplete', 'Use whole numbers only (2, 3, 4...). Leave the box empty for 1.');
+        }
+
+        // Check true chemical balance using parsed atom counts
+        const elements = getAtomCounts(eq, coeffs);
+        const mismatched = elements.filter((el) => !el.match);
+
+        if (mismatched.length > 0) {
+          const names = mismatched.map((el) => el.symbol).join(', ');
+          return finish('unbalanced', 'Not balanced yet. Check: ' + names + '. Try again!');
+        }
+
+        // Check if lowest whole-number ratio (GCD = 1)
+        const divisor = gcdArray(coeffs);
+        if (divisor > 1) {
+          return finish('simplify', 'Both sides match! Now divide all numbers by ' + divisor + ' to make them smaller.');
+        }
+
+        // Success!
+        state.showConfirmAns[eqId] = false;
+        const allEmpty = rawInputs.every((v) => (v || '').trim() === '');
+        const wroteOne = rawInputs.some((v) => (v || '').trim() === '1');
+        let message = 'Good job! Left and right are the same.';
+        if (allEmpty) {
+          message = 'Good job! It is already balanced. You do not need any numbers.';
+        } else if (wroteOne) {
+          message = 'Good job! Left and right are the same. Tip: you do not need to write 1. You can leave the box empty.';
+        }
+        return finish('correct', message);
+      }
+
+      /**
+       * Gives an A1-level hint for one box that is not right yet.
+       */
+      function giveHint(eqId) {
+        const eq = EQUATIONS.find((item) => item.id === eqId);
+        if (!eq) return;
+
+        const allFormulas = [...eq.left, ...eq.right];
+        const coeffs = readCoeffs(state.inputs[eqId]);
+
+        // Balanced already? Then the only problem can be "make it smaller".
+        if (!coeffs.some((n) => Number.isNaN(n))) {
+          const balanced = getAtomCounts(eq, coeffs).every((el) => el.match);
+          const divisor = gcdArray(coeffs);
+          if (balanced && divisor > 1) {
+            state.status[eqId] = 'idle';
+            state.feedback[eqId] = 'Hint: Both sides match. Divide every number by ' + divisor + '.';
+            saveState();
+            updateQuestionCardUI(eqId);
+            return;
+          }
+        }
+
+        // Find first box that doesn't match the simplest answer (empty box = 1)
+        const targetIdx = coeffs.findIndex((n, i) => n !== eq.answer[i]);
+
+        if (targetIdx === -1) {
+          checkEquation(eqId);
+          return;
+        }
+
+        const formulaName = formatFormulaText(allFormulas[targetIdx]);
+        const hintNum = eq.answer[targetIdx];
+
+        if (hintNum === 1) {
+          state.inputs[eqId][targetIdx] = '';
+          state.feedback[eqId] = 'Hint: ' + formulaName + ' needs only 1. Leave its box empty. Now try the other boxes!';
+        } else {
+          state.inputs[eqId][targetIdx] = String(hintNum);
+          state.feedback[eqId] = 'Hint: Put ' + hintNum + ' in front of ' + formulaName + '. Now try the other boxes!';
+        }
+        state.status[eqId] = 'idle';
+        saveState();
+        updateQuestionCardUI(eqId);
+        updateProgressUI();
+
+        // Briefly highlight the box the hint changed
+        const inp = document.getElementById('q-inp-' + eqId + '-' + targetIdx);
+        if (inp) {
+          inp.classList.add('ring-4', 'ring-amber-300');
+          setTimeout(() => inp.classList.remove('ring-4', 'ring-amber-300'), 1500);
+        }
+      }
+
+      /**
+       * Reveals the full answer for a single equation after inline confirmation.
+       * Coefficients of 1 are shown as empty boxes.
+       */
+      function revealAnswer(eqId) {
+        const eq = EQUATIONS.find((item) => item.id === eqId);
+        if (!eq) return;
+        state.inputs[eqId] = eq.answer.map((n) => (n === 1 ? '' : String(n)));
+        state.showConfirmAns[eqId] = false;
+        checkEquation(eqId);
+        state.feedback[eqId] = eq.answer.includes(1)
+          ? 'Here is the answer. An empty box means 1.'
+          : 'Here is the answer.';
+        saveState();
+        updateQuestionCardUI(eqId);
+      }
+
+      /**
+       * Resets a single equation.
+       */
+      function resetEquation(eqId) {
+        const eq = EQUATIONS.find((item) => item.id === eqId);
+        if (!eq) return;
+        state.inputs[eqId] = Array(eq.left.length + eq.right.length).fill('');
+        state.status[eqId] = 'idle';
+        state.feedback[eqId] = '';
+        state.showConfirmAns[eqId] = false;
+        saveState();
+        updateQuestionCardUI(eqId);
+        updateProgressUI();
+      }
+
+      // =========================================================================
+      // 6. DOM RENDERING FOR WORKSHEET CARDS
+      // =========================================================================
+
+      /**
+       * Returns Tailwind badge classes for difficulty level.
+       */
+      function getLevelBadge(level) {
+        if (level === 'easy') {
+          return '<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">Easy</span>';
+        }
+        if (level === 'medium') {
+          return '<span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-semibold">Medium</span>';
+        }
+        return '<span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">Hard</span>';
+      }
+
+      /**
+       * Renders the live Atom Counter strip inside a question card.
+       */
+      function renderAtomCounterHTML(eq, rawInputs) {
+        // Empty boxes count as 1 (same rule as the Check button)
+        const numeric = readCoeffs(rawInputs).map((n) => (Number.isNaN(n) ? 0 : n));
+
+        const elements = getAtomCounts(eq, numeric);
+
+        const pillsHTML = elements.map((el) => {
+          const isMatch = el.left === el.right && el.left > 0;
+          const pillClass = isMatch
+            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+            : 'bg-slate-50 border-slate-200 text-slate-700';
+          const icon = isMatch
+            ? '<span class="text-emerald-600 font-bold">&#10003;</span>'
+            : '<span class="text-rose-500 font-bold">&ne;</span>';
+
+          return (
+            '<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold ' + pillClass + '">' +
+              '<span class="font-bold text-slate-900">' + el.symbol + ':</span>' +
+              '<span>' + el.left + '</span>' +
+              icon +
+              '<span>' + el.right + '</span>' +
+            '</div>'
+          );
+        }).join('');
+
+        const caption = '<span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wide mr-1">Atoms (Left vs Right):</span>';
+
+        return '<div class="flex flex-wrap items-center gap-2">' + caption + pillsHTML + '</div>';
+      }
+
+      /**
+       * Updates only a single question card's dynamic UI parts (border, badge, inputs, atom counter, feedback)
+       * without losing keyboard focus when typing!
+       */
+      function updateQuestionCardUI(eqId, skipInputSync = false) {
+        const eq = EQUATIONS.find((item) => item.id === eqId);
+        const card = document.getElementById('q-card-' + eqId);
+        if (!eq || !card) return;
+
+        const st = state.status[eqId];
+        const fb = state.feedback[eqId];
+
+        // Card border & background tint based on status
+        let cardBorder = 'border-slate-200 bg-white';
+        if (st === 'correct') cardBorder = 'border-emerald-300 bg-emerald-50/25';
+        else if (st === 'unbalanced' || st === 'incomplete') cardBorder = 'border-rose-200 bg-white';
+        else if (st === 'simplify') cardBorder = 'border-amber-300 bg-amber-50/20';
+
+        card.className = 'rounded-2xl border shadow-sm p-4 sm:p-5 transition-colors break-inside-avoid ' + cardBorder;
+
+        // Status icon badge
+        const statusIcon = document.getElementById('q-status-' + eqId);
+        if (st === 'correct') {
+          statusIcon.innerHTML = '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">&#10003; Balanced</span>';
+        } else {
+          statusIcon.innerHTML = '';
+        }
+
+        // Sync inputs (skip if triggered by typing so cursor doesn't jump)
+        if (!skipInputSync) {
+          const vals = state.inputs[eqId];
+          vals.forEach((v, idx) => {
+            const inp = document.getElementById('q-inp-' + eqId + '-' + idx);
+            if (inp && inp.value !== v) {
+              inp.value = v;
+            }
+          });
+        }
+
+        // Update input styling
+        state.inputs[eqId].forEach((_, idx) => {
+          const inp = document.getElementById('q-inp-' + eqId + '-' + idx);
+          if (!inp) return;
+          if (st === 'correct') {
+            inp.className = 'coeff-input w-12 sm:w-14 h-10 sm:h-11 text-center font-bold text-base sm:text-lg rounded-xl border-2 border-emerald-400 bg-emerald-50 text-emerald-900 placeholder:text-emerald-200 placeholder:font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-400 transition';
+          } else {
+            inp.className = 'coeff-input w-12 sm:w-14 h-10 sm:h-11 text-center font-bold text-base sm:text-lg rounded-xl border-2 border-slate-300 bg-white text-slate-900 placeholder:text-slate-300 placeholder:font-semibold focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 transition';
+          }
+        });
+
+        // Update Atom Counter
+        const atomBox = document.getElementById('q-atoms-' + eqId);
+        if (state.showAtomHelper) {
+          atomBox.classList.remove('hidden');
+          atomBox.innerHTML = renderAtomCounterHTML(eq, state.inputs[eqId]);
+        } else {
+          atomBox.classList.add('hidden');
+        }
+
+        // Update Feedback Banner
+        const fbBox = document.getElementById('q-fb-' + eqId);
+        if (fb) {
+          fbBox.classList.remove('hidden');
+          fbBox.textContent = fb;
+          if (st === 'correct') {
+            fbBox.className = 'mt-3 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold bg-emerald-100 text-emerald-900 border border-emerald-200';
+          } else if (st === 'simplify') {
+            fbBox.className = 'mt-3 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold bg-amber-100 text-amber-900 border border-amber-200';
+          } else if (st === 'idle') {
+            fbBox.className = 'mt-3 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold bg-indigo-50 text-indigo-900 border border-indigo-200';
+          } else {
+            fbBox.className = 'mt-3 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold bg-rose-50 text-rose-800 border border-rose-200';
+          }
+        } else {
+          fbBox.classList.add('hidden');
+        }
+
+        // Update Show Answer Button / Inline Confirmation
+        const ansWrap = document.getElementById('q-ans-wrap-' + eqId);
+        if (state.showConfirmAns[eqId]) {
+          ansWrap.innerHTML =
+            '<span class="text-xs font-semibold text-slate-600">Show answer?</span>' +
+            '<button type="button" data-action="confirm-ans" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900 transition">Yes</button>' +
+            '<button type="button" data-action="cancel-ans" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-semibold hover:bg-slate-200 transition">No</button>';
+        } else {
+          ansWrap.innerHTML =
+            '<button type="button" data-action="ask-ans" class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Show Answer</button>';
+        }
+      }
+
+      /**
+       * Renders the full list of filtered worksheet question cards.
+       */
+      function renderQuestions() {
+        const listEl = document.getElementById('questionsList');
+        const emptyEl = document.getElementById('emptyState');
+        listEl.innerHTML = '';
+
+        const filtered = EQUATIONS.filter((eq) => {
+          const isDone = state.status[eq.id] === 'correct';
+          if (state.filter === 'todo') return !isDone;
+          if (state.filter === 'done') return isDone;
+          if (state.filter === 'easy' || state.filter === 'medium' || state.filter === 'hard') {
+            return eq.level === state.filter;
+          }
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+        emptyEl.classList.add('hidden');
+
+        filtered.forEach((eq) => {
+          const card = document.createElement('article');
+          card.id = 'q-card-' + eq.id;
+
+          // Build Equation Formula HTML with input boxes
+          let boxIdx = 0;
+          const buildSideHTML = (formulas) => {
+            return formulas.map((formula, i) => {
+              const currentIdx = boxIdx++;
+              const val = state.inputs[eq.id][currentIdx] || '';
+              const plusSign = i > 0 ? '<span class="eq-sign text-slate-400 font-bold text-lg sm:text-xl px-0.5">+</span>' : '';
+              return (
+                plusSign +
+                '<div class="inline-flex items-center gap-1.5">' +
+                  '<input ' +
+                    'id="q-inp-' + eq.id + '-' + currentIdx + '" ' +
+                    'type="text" ' +
+                    'inputmode="numeric" ' +
+                    'pattern="[0-9]*" ' +
+                    'maxlength="2" ' +
+                    'autocomplete="off" ' +
+                    'placeholder="1" ' +
+                    'aria-label="Number for ' + formula + ' in question ' + eq.id + '" ' +
+                    'data-eq="' + eq.id + '" ' +
+                    'data-idx="' + currentIdx + '" ' +
+                    'value="' + val + '" ' +
+                    'class="coeff-input w-12 sm:w-14 h-10 sm:h-11 text-center font-bold text-base sm:text-lg rounded-xl border-2 border-slate-300 bg-white text-slate-900 placeholder:text-slate-300 placeholder:font-semibold focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 transition" ' +
+                  '/>' +
+                  '<span class="eq-formula text-base sm:text-xl font-bold text-slate-900 tracking-tight">' + formatFormulaHTML(formula) + '</span>' +
+                '</div>'
+              );
+            }).join('');
+          };
+
+          const leftHTML = buildSideHTML(eq.left);
+          const rightHTML = buildSideHTML(eq.right);
+
+          card.innerHTML =
+            '<!-- Card Header -->' +
+            '<div class="flex flex-wrap items-center justify-between gap-2 mb-3">' +
+              '<div class="flex items-center gap-2">' +
+                '<span class="inline-flex items-center justify-center min-w-[2rem] h-7 px-2 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs sm:text-sm">' + eq.id + ')</span>' +
+                getLevelBadge(eq.level) +
+              '</div>' +
+              '<div id="q-status-' + eq.id + '"></div>' +
+            '</div>' +
+
+            '<!-- Chemical Equation Row -->' +
+            '<div class="flex flex-wrap items-center gap-y-3 gap-x-2 py-2">' +
+              leftHTML +
+              '<span class="eq-sign text-indigo-600 font-extrabold text-xl sm:text-2xl px-1.5" aria-label="yields">&rarr;</span>' +
+              rightHTML +
+            '</div>' +
+
+            '<!-- Live Atom Counter -->' +
+            '<div id="q-atoms-' + eq.id + '" class="mt-3 pt-3 border-t border-slate-100 print:hidden"></div>' +
+
+            '<!-- Feedback Message -->' +
+            '<div id="q-fb-' + eq.id + '" class="hidden" role="status" aria-live="polite"></div>' +
+
+            '<!-- Card Action Buttons -->' +
+            '<div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 print:hidden">' +
+              '<div class="flex flex-wrap items-center gap-2">' +
+                '<button type="button" data-action="check" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">Check</button>' +
+                '<button type="button" data-action="hint" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-semibold transition">Hint</button>' +
+                '<button type="button" data-action="reset" class="px-3 py-2 rounded-xl text-slate-500 hover:bg-slate-100 text-xs sm:text-sm font-semibold transition">Clear</button>' +
+              '</div>' +
+              '<div id="q-ans-wrap-' + eq.id + '" class="flex items-center gap-1.5"></div>' +
+            '</div>';
+
+          // Bind Input Listeners
+          card.querySelectorAll('input.coeff-input').forEach((inp) => {
+            inp.addEventListener('input', (e) => {
+              const idx = parseInt(e.target.dataset.idx, 10);
+              // Keep positive whole numbers only (max 2 digits). Empty = 1.
+              const cleaned = e.target.value.replace(/[^0-9]/g, '').replace(/^0+/, '').slice(0, 2);
+              if (e.target.value !== cleaned) e.target.value = cleaned;
+              state.inputs[eq.id][idx] = cleaned;
+              if (state.status[eq.id] !== 'idle') {
+                state.status[eq.id] = 'idle';
+                state.feedback[eq.id] = '';
+              }
+              saveState();
+              updateQuestionCardUI(eq.id, true);
+              updateProgressUI();
+            });
+
+            // Pressing Enter checks the equation immediately
+            inp.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                checkEquation(eq.id);
+              }
+            });
+          });
+
+          // Bind Action Buttons via Delegation on the Card
+          card.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-action]');
+            if (!btn) return;
+            const action = btn.dataset.action;
+            if (action === 'check') {
+              checkEquation(eq.id);
+            } else if (action === 'hint') {
+              giveHint(eq.id);
+            } else if (action === 'reset') {
+              resetEquation(eq.id);
+            } else if (action === 'ask-ans') {
+              state.showConfirmAns[eq.id] = true;
+              updateQuestionCardUI(eq.id);
+            } else if (action === 'cancel-ans') {
+              state.showConfirmAns[eq.id] = false;
+              updateQuestionCardUI(eq.id);
+            } else if (action === 'confirm-ans') {
+              revealAnswer(eq.id);
+            }
+          });
+
+          listEl.appendChild(card);
+          updateQuestionCardUI(eq.id, true);
+        });
+      }
+
+      /**
+       * Updates the top sticky progress bar and filter counts.
+       */
+      function updateProgressUI() {
+        const doneCount = EQUATIONS.filter((eq) => state.status[eq.id] === 'correct').length;
+        const total = EQUATIONS.length;
+        const pct = Math.round((doneCount / total) * 100);
+
+        document.getElementById('progressText').textContent = doneCount + ' / ' + total + ' Done';
+        document.getElementById('progressBar').style.width = pct + '%';
+
+        // Update filter chip active state
+        document.querySelectorAll('.filter-btn').forEach((btn) => {
+          const f = btn.dataset.filter;
+          if (f === state.filter) {
+            btn.className = 'filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-sm transition';
+          } else if (f === 'easy') {
+            btn.className = 'filter-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition';
+          } else if (f === 'medium') {
+            btn.className = 'filter-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-50 text-amber-700 hover:bg-amber-100 transition';
+          } else if (f === 'hard') {
+            btn.className = 'filter-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 transition';
+          } else {
+            btn.className = 'filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+          }
+        });
+      }
+
+      /**
+       * Shows a friendly A1 banner message in the toolbar.
+       */
+      function showGlobalBanner(message, tone) {
+        const banner = document.getElementById('globalBanner');
+        const textEl = document.getElementById('globalBannerText');
+        textEl.textContent = message;
+        banner.classList.remove('hidden');
+
+        if (tone === 'emerald') {
+          banner.className = 'mt-4 rounded-xl px-4 py-3 text-sm font-semibold flex items-center justify-between gap-3 bg-emerald-50 text-emerald-900 border border-emerald-200';
+        } else {
+          banner.className = 'mt-4 rounded-xl px-4 py-3 text-sm font-semibold flex items-center justify-between gap-3 bg-indigo-50 text-indigo-900 border border-indigo-200';
+        }
+      }
+
+      // =========================================================================
+      // 7. GLOBAL EVENT LISTENERS & INITIALIZATION
+      // =========================================================================
+      function bindGlobalEvents() {
+        // Example controls
+        document.getElementById('exModeStepsBtn').addEventListener('click', () => {
+          exMode = 'steps';
+          renderExample();
+        });
+        document.getElementById('exModeTryBtn').addEventListener('click', () => {
+          exMode = 'try';
+          renderExample();
+        });
+        document.getElementById('exPrevBtn').addEventListener('click', () => {
+          if (exStepIdx > 0) {
+            exStepIdx--;
+            renderExample();
+          }
+        });
+        document.getElementById('exNextBtn').addEventListener('click', () => {
+          if (exStepIdx < EXAMPLE_STEPS.length - 1) {
+            exStepIdx++;
+            renderExample();
+          }
+        });
+        document.getElementById('toggleExampleBtn').addEventListener('click', (e) => {
+          exVisible = !exVisible;
+          const body = document.getElementById('exampleBody');
+          if (exVisible) {
+            body.classList.remove('hidden');
+            e.target.textContent = 'Hide';
+          } else {
+            body.classList.add('hidden');
+            e.target.textContent = 'Show';
+          }
+        });
+
+        // Filter buttons
+        document.getElementById('filterButtons').addEventListener('click', (e) => {
+          const btn = e.target.closest('.filter-btn');
+          if (!btn) return;
+          state.filter = btn.dataset.filter;
+          updateProgressUI();
+          renderQuestions();
+        });
+
+        // Atom helper toggle
+        const helperToggle = document.getElementById('atomHelperToggle');
+        helperToggle.checked = state.showAtomHelper;
+        helperToggle.addEventListener('change', (e) => {
+          state.showAtomHelper = e.target.checked;
+          saveState();
+          EQUATIONS.forEach((eq) => updateQuestionCardUI(eq.id, true));
+        });
+
+        // Check All button
+        document.getElementById('checkAllBtn').addEventListener('click', () => {
+          const isTouched = (eq) =>
+            state.inputs[eq.id].some((v) => v.trim() !== '') || state.status[eq.id] !== 'idle';
+
+          if (!EQUATIONS.some(isTouched)) {
+            showGlobalBanner('Write some numbers in the boxes first, then click Check All.', 'indigo');
+            return;
+          }
+
+          EQUATIONS.forEach((eq) => {
+            if (isTouched(eq)) {
+              checkEquation(eq.id);
+            } else {
+              // Untouched (all empty = all 1). Some equations are already balanced
+              // like that, so count those -- but don't mark the rest as wrong yet.
+              const balancedAsIs = getAtomCounts(eq, readCoeffs(state.inputs[eq.id])).every((el) => el.match);
+              if (balancedAsIs) checkEquation(eq.id);
+            }
+          });
+
+          const total = EQUATIONS.length;
+          const doneCount = EQUATIONS.filter((eq) => state.status[eq.id] === 'correct').length;
+          if (doneCount === total) {
+            showGlobalBanner('Amazing! All ' + total + ' equations are balanced!', 'emerald');
+          } else {
+            showGlobalBanner('You have ' + doneCount + ' of ' + total + ' balanced. Keep going!', 'indigo');
+          }
+        });
+
+        // Close global banner
+        document.getElementById('closeGlobalBanner').addEventListener('click', () => {
+          document.getElementById('globalBanner').classList.add('hidden');
+        });
+
+        // Print button
+        document.getElementById('printBtn').addEventListener('click', () => {
+          try {
+            window.print();
+          } catch (err) {
+            showGlobalBanner('Please use Ctrl+P (or Cmd+P) to print this worksheet.', 'indigo');
+          }
+        });
+
+        // Reset All Modal
+        const modal = document.getElementById('resetModal');
+        document.getElementById('resetAllBtn').addEventListener('click', () => {
+          modal.classList.remove('hidden');
+        });
+        document.getElementById('cancelResetBtn').addEventListener('click', () => {
+          modal.classList.add('hidden');
+        });
+        document.getElementById('confirmResetBtn').addEventListener('click', () => {
+          EQUATIONS.forEach((eq) => {
+            state.inputs[eq.id] = Array(eq.left.length + eq.right.length).fill('');
+            state.status[eq.id] = 'idle';
+            state.feedback[eq.id] = '';
+            state.showConfirmAns[eq.id] = false;
+          });
+          saveState();
+          modal.classList.add('hidden');
+          updateProgressUI();
+          renderQuestions();
+          showGlobalBanner('All equations are clear. Ready to start again!', 'indigo');
+        });
+
+        // Close modal when clicking backdrop or pressing Escape
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) modal.classList.add('hidden');
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+            modal.classList.add('hidden');
+          }
+        });
+      }
+
+      // Initialize application
+      window.addEventListener('DOMContentLoaded', () => {
+        try {
+          loadState();
+          bindGlobalEvents();
+          renderExamplePrintSteps();
+          renderExample();
+          updateProgressUI();
+          renderQuestions();
+        } catch (err) {
+          console.error('Failed to initialize worksheet:', err);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

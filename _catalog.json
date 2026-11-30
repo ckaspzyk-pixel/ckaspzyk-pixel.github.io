@@ -37,6 +37,17 @@
       "updated": "2026-11-30",
       "source": "Double and Single Slit Interference.html",
       "hidden": false
+    },
+    {
+      "class": "grade-10-science",
+      "slug": "balancing-equations-practice",
+      "added": "2026-11-30",
+      "title": "Balancing Equations Practice",
+      "description": "Practise balancing 37 chemical equations, from easy to hard. Watch a worked example step by step, use the atom counter and hints, and check your answers as you go. Your work is saved on your own device.",
+      "unit": "Chemistry",
+      "updated": "2026-11-30",
+      "source": "Balancing Equations Practice.html",
+      "hidden": false
     }
   ]
 }

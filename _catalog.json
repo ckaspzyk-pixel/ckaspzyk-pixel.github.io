@@ -48,6 +48,17 @@
       "updated": "2026-11-30",
       "source": "Balancing Equations Practice.html",
       "hidden": false
+    },
+    {
+      "class": "grade-12-physics",
+      "slug": "two-speaker-interference",
+      "added": "2026-12-03",
+      "title": "Two-Speaker Interference",
+      "description": "Two speakers play the same note into one microphone. Move speaker B or the microphone and watch the path difference change, then see why the sound is loud or quiet. Change the frequency to find the next maximum.",
+      "unit": "Waves",
+      "updated": "2026-12-03",
+      "source": "Two-Speaker Interference.html",
+      "hidden": false
     }
   ]
 }

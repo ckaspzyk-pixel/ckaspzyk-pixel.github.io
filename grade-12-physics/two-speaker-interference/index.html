@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two-Speaker Interference</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm physics-lab instrument, readable on a projector and on a student laptop
+   IDEA: an acoustics bench seen from above: two speakers, one microphone, a ruler and a scope
+   PICTURE: live wavefronts from A and B meeting at M, with the path difference highlighted
+   COLOUR and TYPE: white bench, A blue, B orange, green/red verdict; Atkinson Hyperlegible for EAL readability
+   LAYOUT: one screen: bench left, verdict and controls right, straightened paths, graph and scope along the bottom */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1216);--panel:light-dark(#f3f4f6,#171b21);--line:light-dark(#dde1e6,#2a3039);
+--ink:light-dark(#14171c,#e9ecf1);--mute:light-dark(#596170,#9aa3b2);
+--a:light-dark(#1f56c4,#6f9cff);--b:light-dark(#d9580f,#ff8f4d);
+--ok:light-dark(#11804a,#3fcf86);--no:light-dark(#c42b2b,#ff6b6b);--mid:light-dark(#9a6a00,#f0b93a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+.app{max-width:1680px;margin:0 auto;padding:12px max(2vw,12px) 16px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.hd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+h1{font-size:clamp(22px,2vw,28px);line-height:1.1;margin:0 6px 0 0}
+.cap{font-size:14px;color:var(--mute);flex:1 1 200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.push{flex:none}
+.stage{display:flex;flex-direction:column;gap:8px}
+.fig{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage .fig{height:clamp(300px,72vw,560px)}
+#main,#graph{touch-action:none}
+.key{position:absolute;left:8px;top:8px;display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;color:var(--mute);background:color-mix(in srgb,var(--bg) 88%,transparent);padding:3px 8px;border-radius:8px;pointer-events:none;max-width:calc(100% - 16px)}
+.tools{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.tools>*{flex:none}
+.tools .seg button{flex:none;white-space:nowrap;padding:4px 12px}
+.slow{font-size:13px;color:var(--mute)}
+.panel{display:flex;flex-direction:column;gap:8px}
+.card{background:var(--panel);border-radius:12px;padding:12px 14px}
+.bot{display:flex;flex-direction:column}
+.bot .fig{height:200px;border:0;border-radius:0;background:transparent}
+h2{font-size:15px;margin:0 0 4px;display:flex;gap:2px 10px;align-items:baseline;flex-wrap:wrap}
+h2 small{font-size:13px;font-weight:400;color:var(--mute)}
+.k{display:inline-block;width:18px;height:0;border-top:2.5px solid var(--ink);vertical-align:middle;margin:0 4px 0 6px}
+.k.dash{border-top-style:dashed;border-top-width:2px}
+.k.dot{width:8px;height:8px;border:0;border-radius:50%;background:var(--ink)}
+.k.zone{width:14px;height:10px;border:0;background:color-mix(in srgb,var(--ok) 38%,transparent)}
+.k.a{border-top-color:var(--a)}.k.b{border-top-color:var(--b)}.k.thick{border-top-width:4px}
+.vrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.vword{font-size:26px;font-weight:700;line-height:1.1}
+[data-k=ok] .vword{color:var(--ok)}[data-k=no] .vword{color:var(--no)}[data-k=mid] .vword{color:var(--mid)}
+.vrow span{font-size:13px;color:var(--mute);white-space:nowrap}.vrow b{font-size:15px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;width:100%;background:var(--ink)}
+[data-k=ok] .bar i{background:var(--ok)}[data-k=no] .bar i{background:var(--no)}[data-k=mid] .bar i{background:var(--mid)}
+.vsub{color:var(--mute);font-size:13px;line-height:1.35;margin:0 0 4px;min-height:2.7em}
+.ro{width:100%;border-collapse:collapse;font-size:14px}
+.ro td{padding:5px 0;vertical-align:middle}
+.ro td:last-child{text-align:right;font-weight:700;font-size:17px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ro tr+tr td{border-top:1px solid var(--line)}
+.eq{display:block;color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}
+.ctl{display:grid;gap:7px}
+.ctl label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;font-weight:700}
+.ctl label small{font-weight:400;color:var(--mute)}
+output{font-variant-numeric:tabular-nums;white-space:nowrap}
+hr{border:0;border-top:1px solid var(--line);margin:3px 0;width:100%}
+input[type=range]{width:100%;height:26px;margin:0;accent-color:var(--ink)}
+#d{accent-color:var(--b)}
+.frow{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;gap:8px;align-items:center}
+button{font:inherit;font-size:14px;min-height:36px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;min-height:34px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.hd .seg{flex:none}.hd .seg button{flex:none;padding:4px 14px;white-space:nowrap}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.note{position:absolute;right:8px;top:8px;max-width:min(380px,calc(100% - 16px));margin:0;font-size:14px;line-height:1.4;padding:8px 10px;border-radius:9px;background:var(--bg);border:1.5px solid var(--ink);pointer-events:none}
+.note:empty{display:none}
+.chk{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}
+.chk label{display:flex;align-items:center;min-height:30px;cursor:pointer}
+.chk input{width:17px;height:17px;accent-color:var(--ink);margin:0 6px 0 0}
+.foot{font-size:12px;color:var(--mute);margin:0}
+@media (min-width:1100px) and (min-height:600px){
+  .app{height:100vh;height:100dvh;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 340px;
+    grid-template-rows:auto minmax(0,1fr) clamp(165px,25vh,240px);grid-template-areas:"hd hd hd" "st st pn" "sp gr sc"}
+  .hd{grid-area:hd}.stage{grid-area:st;min-height:0}.panel{grid-area:pn;overflow:auto;min-height:0}
+  #c-sp{grid-area:sp}#c-gr{grid-area:gr}#c-sc{grid-area:sc}
+  .stage .fig{flex:1 1 auto;height:auto;min-height:0}
+  .bot{min-height:0}.bot .fig{flex:1 1 auto;height:auto;min-height:0}
+  .foot{display:none}
+}
+@media (min-width:1100px) and (max-height:780px){.vsub{display:none}.ro td{padding:3px 0}.card{padding:10px 12px}.ctl{gap:6px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="hd">
+  <h1>Two speakers, one microphone</h1>
+  <div class="seg" id="mode" role="group" aria-label="What moves">
+    <button data-v="B" aria-pressed="true">Move B (exam)</button><button data-v="M">Move M (double slit)</button>
+  </div>
+  <span class="cap" id="cap"></span>
+  <button id="p0" class="push">Reset to exam start</button>
+</header>
+
+<section class="stage">
+  <div class="fig">
+    <canvas id="main" role="img" aria-label="Speakers A and B send wavefronts to microphone M. Drag B, or M, to change the path difference."></canvas>
+    <div class="key"><span><i class="k"></i>crest</span><span><i class="k dash"></i>trough</span><span><i class="k dot"></i>crest heading to M</span><span id="mkey" hidden><i class="k dash"></i>M’s path: AM stays 60 cm</span><span id="zkey" hidden><i class="k zone"></i>green = loud, white = quiet</span></div>
+    <p class="note" id="note" aria-live="polite"></p>
+  </div>
+  <div class="tools">
+    <button id="play">Pause</button>
+    <div class="seg" id="spd" role="group" aria-label="Animation speed">
+      <button data-v="0.4">Slow</button><button data-v="1" aria-pressed="true">Normal</button><button data-v="2">Fast</button>
+    </div>
+    <span class="slow" id="slow"></span>
+    <div class="seg" id="bgm" role="group" aria-label="Background">
+      <button data-v="off" aria-pressed="true">Plain</button><button data-v="waves">Waves</button><button data-v="zones">Loud / quiet</button>
+    </div>
+    <div class="chk">
+      <label><input type="checkbox" id="tr" checked>Troughs</label>
+      <label><input type="checkbox" id="tk">λ ticks</label>
+    </div>
+  </div>
+</section>
+
+<aside class="panel">
+  <div class="card" id="vcard" data-k="ok" aria-live="polite">
+    <div class="vrow"><div class="vword" id="vword">Constructive</div><span>Intensity at M <b id="ival">100%</b></span></div>
+    <div class="bar"><i id="ibar"></i></div>
+    <p class="vsub" id="vsub"></p>
+    <table class="ro">
+      <tr><td>Wavelength λ<span class="eq" id="el"></span></td><td id="rl"></td></tr>
+      <tr><td>Path difference<span class="eq" id="ed"></span></td><td id="rd"></td></tr>
+      <tr><td>Path difference in wavelengths<span class="eq" id="er"></span></td><td id="rr"></td></tr>
+    </table>
+  </div>
+  <div class="card ctl">
+    <label for="d"><span id="dlab">Distance moved by B</span><output id="dval"></output></label>
+    <input type="range" id="d" min="0" max="70" step="0.1" value="0">
+    <div class="pair"><button id="sb"></button><button id="sf"></button></div>
+    <hr>
+    <label for="f"><span>Frequency, A and B <small id="stay"></small></span><output id="fval"></output></label>
+    <div class="frow">
+      <button id="fm" aria-label="Lower the frequency by 10 Hz">−</button>
+      <input type="range" id="f" min="200" max="8000" step="10" value="1300">
+      <button id="fp" aria-label="Raise the frequency by 10 Hz">+</button>
+    </div>
+    <div class="pair"><button id="dn">↓ f until max</button><button id="up">↑ f until max</button></div>
+  </div>
+</aside>
+
+<section class="card bot" id="c-sp">
+  <h2>The two paths, straightened <small>both end at M · shaded = path difference</small></h2>
+  <div class="fig"><canvas id="strip" role="img" aria-label="Paths A to M and B to M drawn side by side as waves, lined up at M"></canvas></div>
+</section>
+<section class="card bot" id="c-gr">
+  <h2>Intensity at M <small>numbers = path difference at each maximum · drag to move</small></h2>
+  <div class="fig"><canvas id="graph" role="img" aria-label="Intensity at M against path difference"></canvas></div>
+</section>
+<section class="card bot" id="c-sc">
+  <h2>Signal at M <small><i class="k a"></i>from A<i class="k b"></i>from B<i class="k thick"></i>A + B</small></h2>
+  <div class="fig"><canvas id="scope" role="img" aria-label="Oscillations arriving at M from A, from B, and their sum"></canvas></div>
+</section>
+<p class="foot">Model: point sources, speed of sound 340 m s⁻¹, AM = 60 cm. Amplitude falls as 1/distance, so B is slightly quieter than A and the minima are not quite zero. Background patterns assume equal amplitudes.</p>
+</div>
+
+<script>
+{
+const V=34000,L=60,DMAX=70,TH=Math.PI/6,F0=1300,FMAX=8000,BASE=22,FAR=L+DMAX+8,SEP=80,H2=Math.sqrt(L*L-SEP*SEP/4);
+const FONT='"Atkinson Hyperlegible",system-ui,sans-serif';
+const uA={x:-Math.cos(TH),y:-Math.sin(TH)},uB={x:-Math.cos(TH),y:Math.sin(TH)};
+const O={x:0,y:0},A2={x:-SEP/2,y:H2},B2={x:SEP/2,y:H2};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const S={mode:'B',t:0,d:0,f:F0,phi:0,play:!RM,speed:1,troughs:true,ticks:false,bg:'off',sweep:null,glide:null,hintB:true,hintM:true,drag:false,hover:false,gdrag:false};
+const $=id=>document.getElementById(id);
+const PAL={
+  light:{bg:'#ffffff',ink:'#14171c',mute:'#596170',line:'#dde1e6',a:'#1f56c4',b:'#d9580f',ok:'#11804a',no:'#c42b2b',mid:'#9a6a00'},
+  dark:{bg:'#0f1216',ink:'#e9ecf1',mute:'#9aa3b2',line:'#2a3039',a:'#6f9cff',b:'#ff8f4d',ok:'#3fcf86',no:'#ff6b6b',mid:'#f0b93a'}};
+const mq=matchMedia('(prefers-color-scheme: dark)');
+const pal=()=>{const t=document.documentElement.dataset.theme;return PAL[t==='dark'||(!t&&mq.matches)?'dark':'light']};
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const sub=(a,b)=>({x:a.x-b.x,y:a.y-b.y}),len=v=>Math.hypot(v.x,v.y),unit=v=>{const n=len(v)||1;return{x:v.x/n,y:v.y/n}};
+const lerp=(a,b,e)=>a+(b-a)*e,lerpP=(a,b,e)=>({x:lerp(a.x,b.x,e),y:lerp(a.y,b.y,e)});
+const ease=t=>(1-Math.cos(Math.PI*Math.min(1,Math.max(0,t))))/2;
+const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
+const angL=(a,b,e)=>a+wrap(b-a)*e;
+const lam=()=>V/S.f;
+const aOf=d=>L/(L+d);
+const inten=(d,f)=>{const k=2*Math.PI*f/V,b=aOf(d);return(1+b*b+2*b*Math.cos(k*d))/4};
+const state=()=>{const r=S.d/lam(),fr=Math.abs(r-Math.round(r));return{r,kind:fr<=.04?'ok':fr>=.46?'no':'mid'}};
+/* Move M: A and B fixed, M on a circle of radius AM = 60 cm around A, so only BM grows */
+const phiOf=dl=>Math.acos(Math.max(-1,Math.min(1,(L*L+SEP*SEP-(L+dl)**2)/(2*L*SEP))));
+const M2=dl=>{const f=phiOf(dl);return{x:A2.x+L*Math.cos(f),y:A2.y-L*Math.sin(f)}};
+const dlOfPhi=f=>Math.sqrt(L*L+SEP*SEP-2*L*SEP*Math.cos(f))-L;
+const PH0=phiOf(0),PH1=phiOf(DMAX);
+/* the drawn picture turns from one set-up into the other; AM = 60 and BM = 60 + path difference throughout */
+function geo(){
+  const e=ease(S.t),dl=S.d,m2=M2(dl),M=lerpP(O,m2,e);
+  const aA=angL(Math.atan2(uA.y,uA.x),Math.atan2(A2.y-m2.y,A2.x-m2.x),e),aB=angL(Math.atan2(uB.y,uB.x),Math.atan2(B2.y-m2.y,B2.x-m2.x),e);
+  return{M,A:{x:M.x+L*Math.cos(aA),y:M.y+L*Math.sin(aA)},B:{x:M.x+(L+dl)*Math.cos(aB),y:M.y+(L+dl)*Math.sin(aB)},am:L,bm:L+dl,e};
+}
+const wave=()=>{const l=lam(),k=2*Math.PI/l;let r0=((S.phi-Math.PI/2)/k)%l;if(r0<0)r0+=l;return{l,k,ph:S.phi,r0}};
+const pdLab=l=>`path difference = ${S.d.toFixed(1)} cm = ${(S.d/l).toFixed(2)} λ`;
+
+function fit(c){const r=c.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
+  const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));
+  if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+  const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);return{x,W:r.width,H:r.height}}
+function txt(x,t,px,py,c,s,al='center',wt=700){x.font=`${wt} ${s}px ${FONT}`;x.fillStyle=c;x.textAlign=al;x.textBaseline='middle';x.fillText(t,px,py)}
+const VW={W:1e4,H:1e4};
+function pill(x,t,px,py,c,p,s=14){x.font=`700 ${s}px ${FONT}`;const w=x.measureText(t).width+16,h=s+12;
+  px=Math.max(w/2+4,Math.min(VW.W-w/2-4,px));py=Math.max(h/2+4,Math.min(VW.H-h/2-4,py));
+  x.fillStyle=p.bg;x.globalAlpha=.94;x.fillRect(px-w/2,py-h/2,w,h);x.globalAlpha=1;x.strokeStyle=c;x.lineWidth=1.2;x.strokeRect(px-w/2,py-h/2,w,h);txt(x,t,px,py,c,s)}
+function dot(x,px,py,r,fill,stroke,lw){x.beginPath();x.arc(px,py,r,0,7);x.fillStyle=fill;x.fill();if(stroke){x.strokeStyle=stroke;x.lineWidth=lw;x.stroke()}}
+function seg(x,a,b,c,w){x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke()}
+function arrow(x,a,b,c){seg(x,a,b,c,2);const g=Math.atan2(b.y-a.y,b.x-a.x);x.beginPath();x.moveTo(b.x,b.y);
+  x.lineTo(b.x-9*Math.cos(g-.45),b.y-9*Math.sin(g-.45));x.lineTo(b.x-9*Math.cos(g+.45),b.y-9*Math.sin(g+.45));x.closePath();x.fillStyle=c;x.fill()}
+
+/* ---------- main bench view ---------- */
+const cv=$('main'),T={sc:1,ox:0,oy:0};
+const toS=p=>({x:T.ox+p.x*T.sc,y:T.oy+p.y*T.sc});
+const toW=(px,py)=>({x:(px-T.ox)/T.sc,y:(py-T.oy)/T.sc});
+const BB1={x0:FAR*uB.x-8,x1:4,y0:L*uA.y-10,y1:FAR*uB.y+6},BB2={x0:M2(DMAX).x-10,x1:B2.x+18,y0:A2.y-L-8,y1:A2.y+16};
+function layout(W,H,e,g){const b={};for(const k in BB1)b[k]=lerp(BB1[k],BB2[k],e);
+  if(e>0&&e<1)for(const q of [g.A,g.B,g.M]){b.x0=Math.min(b.x0,q.x-14);b.x1=Math.max(b.x1,q.x+14);b.y0=Math.min(b.y0,q.y-14);b.y1=Math.max(b.y1,q.y+14)}
+  const pr=lerp(W<520?30:120,W<520?16:30,e);T.sc=Math.max(.2,Math.min((W-pr-24)/(b.x1-b.x0),(H-40)/(b.y1-b.y0)));
+  T.ox=(W-pr)/2-T.sc*(b.x0+b.x1)/2;T.oy=H/2-T.sc*(b.y0+b.y1)/2}
+
+const off=document.createElement('canvas'),octx=off.getContext('2d');
+const F={key:'',zkey:'',gw:0,gh:0,rA:null,rB:null,img:null};
+function field(x,W,H,p,g,w){
+  const gw=Math.max(40,Math.round(W/3)),gh=Math.max(30,Math.round(H/3)),key=[W,H,g.A.x,g.A.y,g.B.x,g.B.y,T.sc,T.ox,T.oy].join('|');
+  if(key!==F.key){F.key=key;F.zkey='';F.gw=gw;F.gh=gh;off.width=gw;off.height=gh;
+    F.img=octx.createImageData(gw,gh);F.rA=new Float32Array(gw*gh);F.rB=new Float32Array(gw*gh);
+    for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const q=toW((i+.5)*W/gw,(j+.5)*H/gh),n=j*gw+i;
+      F.rA[n]=Math.hypot(q.x-g.A.x,q.y-g.A.y);F.rB[n]=Math.hypot(q.x-g.B.x,q.y-g.B.y)}}
+  const zk=p.bg+'|'+S.f,wv=S.bg==='waves';
+  if(wv||F.zkey!==zk){
+    const bg=hex(p.bg),D=hex(wv?p.ink:p.ok),dt=F.img.data,N=F.gw*F.gh;
+    for(let n=0;n<N;n++){
+      const t=wv?.17+.15*(Math.sin(w.ph-w.k*F.rA[n])+Math.sin(w.ph-w.k*F.rB[n]))/2:.38*(1+Math.cos(w.k*(F.rA[n]-F.rB[n])))/2;
+      const q=n*4;dt[q]=bg[0]+(D[0]-bg[0])*t;dt[q+1]=bg[1]+(D[1]-bg[1])*t;dt[q+2]=bg[2]+(D[2]-bg[2])*t;dt[q+3]=255}
+    octx.putImageData(F.img,0,0);F.zkey=wv?'':zk}
+  x.imageSmoothingEnabled=true;x.drawImage(off,0,0,W,H)}
+
+function speaker(x,c,u,col){const a=Math.atan2(-u.y,-u.x);x.save();x.translate(c.x,c.y);x.rotate(a);x.fillStyle=col;
+  x.fillRect(-16,-8,10,16);x.beginPath();x.moveTo(-6,-5);x.lineTo(7,-12);x.lineTo(7,12);x.lineTo(-6,5);x.closePath();x.fill();x.restore()}
+
+function drawMain(){
+  const {x,W,H}=fit(cv),p=pal(),g=geo(),w=wave(),l=w.l,e=g.e;VW.W=W;VW.H=H;
+  layout(W,H,e,g);x.clearRect(0,0,W,H);
+  if(S.bg!=='off')field(x,W,H,p,g,w);
+  const M=toS(g.M),R=Math.hypot(W,H)/T.sc+60;
+  const src=[{P:g.A,r:g.am,c:p.a},{P:g.B,r:g.bm,c:p.b}];
+  for(const s of src){s.s=toS(s.P);s.u=unit(sub(s.P,g.M));s.aim=unit(sub(s.P,O))}
+  src[0].o=src[1];src[1].o=src[0];const [a,b]=src;
+  // faint full wavefronts
+  x.lineWidth=1;
+  for(const s of src){x.strokeStyle=s.c;x.globalAlpha=S.bg==='off'?.17:.12;x.beginPath();
+    for(let r=w.r0;r<R;r+=l){const rr=r*T.sc;if(rr<2)continue;x.moveTo(s.s.x+rr,s.s.y);x.arc(s.s.x,s.s.y,rr,0,7)}x.stroke()}
+  x.globalAlpha=1;
+  // exam set-up: the line MP that B slides along
+  if(e<1){const Ps=toS({x:g.M.x+FAR*b.u.x,y:g.M.y+FAR*b.u.y});x.globalAlpha=1-e;
+    x.setLineDash([7,6]);seg(x,b.s,Ps,p.mute,1.4);x.setLineDash([]);txt(x,'P',Ps.x+b.u.x*14,Ps.y+b.u.y*14,p.mute,15);x.globalAlpha=1}
+  // double-slit set-up: the arc M slides along (AM stays 60 cm), striped loud and quiet
+  if(e>0){const c=toS(A2),r=L*T.sc;x.lineWidth=10;x.strokeStyle=p.ok;
+    for(let dl=0;dl<DMAX;dl+=.25){x.globalAlpha=e*.85*inten(dl+.125,S.f);x.beginPath();x.arc(c.x,c.y,r,-phiOf(dl),-phiOf(dl+.25),true);x.stroke()}
+    x.globalAlpha=e;x.setLineDash([7,6]);x.lineWidth=1.4;x.strokeStyle=p.mute;x.beginPath();x.arc(c.x,c.y,r,-PH0,-PH1,true);x.stroke();x.setLineDash([]);
+    x.globalAlpha=1}
+  // straight paths to M
+  x.globalAlpha=.6;for(const s of src)seg(x,s.s,M,s.c,2);x.globalAlpha=1;
+  // path difference: mark AM's length along BM; the rest of BM is the path difference
+  if(S.d>=.2){
+    const Q=toS({x:g.M.x+b.u.x*L,y:g.M.y+b.u.y*L});
+    let nn={x:-b.u.y,y:b.u.x};const vs=sub(a.P,g.M);if(nn.x*vs.x+nn.y*vs.y>0)nn={x:-nn.x,y:-nn.y};
+    const a1=Math.atan2(a.u.y,a.u.x),da=wrap(Math.atan2(b.u.y,b.u.x)-a1),rr=L*T.sc;
+    x.setLineDash([3,5]);x.strokeStyle=p.mute;x.lineWidth=1.2;x.beginPath();x.arc(M.x,M.y,rr,a1,a1+da,da<0);x.stroke();x.setLineDash([]);
+    if(Math.abs(da)*rr>70){const am=a1+da/2,c=Math.cos(am);txt(x,'same distance as AM',M.x+(rr+8)*c,M.y+(rr+8)*Math.sin(am),p.mute,12,c<-.3?'right':c>.3?'left':'center',400)}
+    x.globalAlpha=.3;x.lineCap='butt';seg(x,Q,b.s,p.b,13);x.globalAlpha=1;
+    const o=(pt,k)=>({x:pt.x+nn.x*k,y:pt.y+nn.y*k});
+    seg(x,o(Q,9),o(Q,22),p.ink,1.5);seg(x,o(b.s,9),o(b.s,22),p.ink,1.5);seg(x,o(Q,16),o(b.s,16),p.ink,1.5);
+    const mid=o({x:(Q.x+b.s.x)/2,y:(Q.y+b.s.y)/2},48);
+    pill(x,pdLab(l),mid.x,mid.y,p.b,p,14);
+    dot(x,Q.x,Q.y,4.5,p.bg,p.b,1.6);
+  }
+  // wavefront beams aimed at M
+  const half=.45;
+  for(const s of src){const an=Math.atan2(-s.u.y,-s.u.x);x.strokeStyle=s.c;
+    for(let r=w.r0;r<R;r+=l){const rr=r*T.sc;if(rr<3)continue;const near=r<=s.r+.3*l;
+      x.globalAlpha=near?.95:.3;x.lineWidth=near?2.6:1.6;x.beginPath();x.arc(s.s.x,s.s.y,rr,an-half,an+half);x.stroke()}
+    if(S.troughs){x.setLineDash([5,5]);x.lineWidth=1.4;x.globalAlpha=.75;let t0=w.r0+l/2;if(t0>=l)t0-=l;
+      for(let r=t0;r<=s.r+.3*l;r+=l){const rr=r*T.sc;if(rr<3)continue;x.beginPath();x.arc(s.s.x,s.s.y,rr,an-half,an+half);x.stroke()}
+      x.setLineDash([])}
+    x.globalAlpha=1}
+  // crests travelling along each path
+  for(const s of src)for(let r=w.r0;r<=s.r;r+=l){const q=toS({x:s.P.x-s.u.x*r,y:s.P.y-s.u.y*r});dot(x,q.x,q.y,4.2,s.c,p.bg,2)}
+  // wavelength ticks
+  if(S.ticks)for(const s of src){let pp={x:-s.u.y,y:s.u.x};const v=sub(s.o.P,s.P);if(pp.x*v.x+pp.y*v.y<0)pp={x:-pp.x,y:-pp.y};
+    for(let n=1;n*l<=s.r+1e-6;n++){const q=toS({x:s.P.x-s.u.x*n*l,y:s.P.y-s.u.y*n*l});
+      seg(x,{x:q.x-pp.x*8,y:q.y-pp.y*8},{x:q.x+pp.x*8,y:q.y+pp.y*8},p.ink,1.6);
+      if(l*T.sc>24)txt(x,n+'λ',q.x+pp.x*20,q.y+pp.y*20,p.ink,12)}}
+  // speakers, aimed at the centre
+  speaker(x,a.s,a.aim,p.a);speaker(x,b.s,b.aim,p.b);
+  txt(x,'A',a.s.x+a.aim.x*28,a.s.y+a.aim.y*28,p.a,18);
+  const lb=lerpP({x:b.s.x-b.u.y*26,y:b.s.y+b.u.x*26},{x:b.s.x+28,y:b.s.y-12},e);txt(x,'B',lb.x,lb.y,p.b,18);
+  // microphone M with loudness ring
+  const st=state(),I=inten(S.d,S.f),col=p[st.kind],rad=9+18*Math.sqrt(I);
+  const yNow=Math.abs(Math.sin(w.ph-w.k*g.am)+Math.sin(w.ph-w.k*g.bm))/2;
+  x.globalAlpha=.1+.25*yNow;dot(x,M.x,M.y,rad,col);x.globalAlpha=1;
+  x.strokeStyle=col;x.lineWidth=2.5;x.beginPath();x.arc(M.x,M.y,rad,0,7);x.stroke();
+  seg(x,{x:M.x,y:M.y+5},{x:M.x,y:M.y+14},p.ink,2);dot(x,M.x,M.y,6,p.ink);
+  // what can be dragged
+  if(S.hover||S.drag){const c=S.t===0?b.s:M,r=S.t===0?22:rad+7;x.setLineDash([3,3]);x.strokeStyle=S.t===0?p.b:p.ink;x.lineWidth=1.5;x.beginPath();x.arc(c.x,c.y,r,0,7);x.stroke();x.setLineDash([])}
+  if(S.t===0&&S.hintB&&!S.glide){const n={x:b.u.y,y:-b.u.x};pill(x,'Drag B',b.s.x+n.x*44,b.s.y+n.y*44,p.ink,p,14);
+    arrow(x,{x:b.s.x+b.u.x*24,y:b.s.y+b.u.y*24},{x:b.s.x+b.u.x*52,y:b.s.y+b.u.y*52},p.ink)}
+  if(S.t===1&&S.hintM&&!S.glide){const tg=unit(sub(M2(Math.min(DMAX,S.d+1)),M2(Math.max(0,S.d+1-1)))),rd=unit(sub(g.M,A2));
+    pill(x,'Drag M',M.x+rd.x*(rad+34),M.y+rd.y*(rad+34),p.ink,p,14);
+    arrow(x,{x:M.x+tg.x*(rad+6),y:M.y+tg.y*(rad+6)},{x:M.x+tg.x*(rad+34),y:M.y+tg.y*(rad+34)},p.ink)}
+  if(W<520){txt(x,'M',M.x,M.y-rad-12,p.ink,17);return}
+  txt(x,'M',M.x+rad+12,M.y-10,p.ink,18,'left');
+  txt(x,{ok:'constructive',no:'destructive',mid:'in between'}[st.kind],M.x+rad+12,M.y+10,col,14,'left');
+}
+
+/* ---------- straightened paths ---------- */
+function drawStrip(){
+  const {x,W,H}=fit($('strip')),p=pal(),w=wave(),l=w.l,small=W<520;
+  x.clearRect(0,0,W,H);
+  const left=small?24:30,right=small?84:112,xm=W-right,sx=(xm-left)/(L+DMAX),amp=Math.min(22,H*.1);
+  const rows=[{r:L,y:H*.3,c:p.a,n:'A'},{r:L+S.d,y:H*.64,c:p.b,n:'B'}],xa=xm-L*sx,xb=xm-(L+S.d)*sx;
+  if(S.d>.05){x.fillStyle=p.b;x.globalAlpha=.14;x.fillRect(xb,rows[1].y-amp-10,xa-xb,2*amp+20);x.globalAlpha=1}
+  x.setLineDash([4,4]);seg(x,{x:xa,y:rows[0].y-amp-8},{x:xa,y:rows[1].y+amp+12},p.mute,1);x.setLineDash([]);
+  seg(x,{x:xm,y:18},{x:xm,y:rows[1].y+amp+14},p.ink,1.5);txt(x,'M',xm,9,p.ink,14);
+  for(const row of rows){
+    const xs=xm-row.r*sx;
+    seg(x,{x:xs,y:row.y},{x:xm,y:row.y},p.line,1);
+    x.strokeStyle=row.c;x.lineWidth=2.2;x.beginPath();
+    for(let X=xs;X<xm;X+=1){const Y=row.y-amp*Math.sin(w.ph-w.k*(X-xs)/sx);X===xs?x.moveTo(X,Y):x.lineTo(X,Y)}
+    const yM=row.y-amp*Math.sin(w.ph-w.k*row.r);x.lineTo(xm,yM);x.stroke();
+    if(l*sx>10)for(let r=w.r0;r<=row.r;r+=l)dot(x,xs+r*sx,row.y-amp,3.6,row.c,p.bg,2);
+    txt(x,row.n,xs-12,row.y,row.c,15);
+    dot(x,xm,yM,5.5,row.c,p.ink,1.5);
+    txt(x,(row.n==='A'?'AM ':'BM ')+row.r.toFixed(1)+' cm',xm+10,row.y-8,row.c,13,'left');
+    txt(x,'= '+(row.r/l).toFixed(2)+' λ',xm+10,row.y+10,p.mute,13,'left',400);
+  }
+  const bw=l*sx;
+  if(bw>18&&xa+bw<=xm){const yb=rows[0].y-amp-11;x.strokeStyle=p.ink;x.lineWidth=1.2;x.beginPath();
+    x.moveTo(xa,yb+5);x.lineTo(xa,yb);x.lineTo(xa+bw,yb);x.lineTo(xa+bw,yb+5);x.stroke();txt(x,'1 λ',xa+bw/2,yb-8,p.ink,12)}
+  const s=pdLab(l),fs=small?13:15;x.font=`700 ${fs}px ${FONT}`;const tw=x.measureText(s).width;
+  txt(x,s,Math.max(tw/2+4,Math.min(xm-tw/2-4,(xa+xb)/2)),Math.min(H-9,rows[1].y+amp+24),p.b,fs);
+}
+
+/* ---------- intensity graph ---------- */
+const G={l:44,w:1};
+function drawGraph(){
+  const {x,W,H}=fit($('graph')),p=pal(),l=lam();x.clearRect(0,0,W,H);
+  const lft=34,r=10,t=22,bt=34,w=W-lft-r,h=H-t-bt,X=d=>lft+d/DMAX*w,Y=v=>t+h*(1-v),step=W<420?20:10;G.l=lft;G.w=w;
+  x.font=`400 12px ${FONT}`;x.fillStyle=p.mute;x.textAlign='center';x.textBaseline='top';
+  for(let d=0;d<=DMAX;d+=step){seg(x,{x:X(d),y:t},{x:X(d),y:t+h},p.line,1);x.fillText(d,X(d),t+h+4)}
+  for(let v=0;v<=1.001;v+=.25)seg(x,{x:lft,y:Y(v)},{x:lft+w,y:Y(v)},p.line,1);
+  x.fillText(S.mode==='B'?'distance moved by B = path difference / cm':'path difference BM − AM / cm',lft+w/2,t+h+18);
+  x.save();x.translate(11,t+h/2);x.rotate(-Math.PI/2);x.textBaseline='middle';x.fillText('intensity',0,0);x.restore();
+  const curve=(f,c,lw,dash)=>{x.strokeStyle=c;x.lineWidth=lw;x.setLineDash(dash);x.beginPath();
+    for(let i=0;i<=560;i++){const d=i/8,px=X(d),py=Y(inten(d,f));i?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();x.setLineDash([])};
+  if(Math.abs(S.f-F0)>=.5)curve(F0,p.mute,1.4,[5,5]);
+  curve(S.f,p.ink,2.2,[]);
+  x.font=`700 12px ${FONT}`;x.fillStyle=p.ink;x.textAlign='center';x.textBaseline='top';
+  let lastX=-1e9;for(let n=0;n*l<=DMAX+1e-9;n++){const px=X(n*l);if(px-lastX<24)continue;lastX=px;x.fillText(n?n+'λ':'0',Math.max(lft+6,Math.min(lft+w-8,px)),4)}
+  if(Math.abs(S.f-F0)>=.5){x.font=`400 12px ${FONT}`;x.fillStyle=p.mute;x.textAlign='right';x.textBaseline='top';x.fillText('dashed = 1300 Hz (exam)',lft+w-2,t+3)}
+  const c=p[state().kind];
+  x.setLineDash([3,4]);seg(x,{x:X(S.d),y:t},{x:X(S.d),y:t+h},c,1.5);x.setLineDash([]);
+  dot(x,X(S.d),Y(inten(S.d,S.f)),6,c,p.bg,2);
+}
+
+/* ---------- signal at M ---------- */
+function drawScope(){
+  const {x,W,H}=fit($('scope')),p=pal(),w=wave(),b=aOf(S.d);x.clearRect(0,0,W,H);
+  const l0=6,r0=W-8,yc=(H-16)/2,sy=(yc-6)/2.05,N=Math.max(80,Math.round(W/2)),cyc=5*Math.PI;
+  seg(x,{x:l0,y:yc},{x:r0,y:yc},p.line,1);
+  const gA=s=>Math.sin(w.ph-s-w.k*L),gB=s=>b*Math.sin(w.ph-s-w.k*(L+S.d));
+  const tr=(fn,c,lw)=>{x.strokeStyle=c;x.lineWidth=lw;x.beginPath();
+    for(let i=0;i<=N;i++){const X=r0-(r0-l0)*i/N,Y=yc-fn(i/N*cyc)*sy;i?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke()};
+  tr(gA,p.a,1.8);tr(gB,p.b,1.8);tr(s=>gA(s)+gB(s),p.ink,3);
+  txt(x,'← earlier',l0,H-7,p.mute,12,'left',400);txt(x,'now',r0,H-7,p.mute,12,'right',400);
+}
+
+/* ---------- readouts and controls ---------- */
+const WORDS={ok:['Constructive','The path difference is a whole number of wavelengths, so the waves arrive at M in phase.'],
+  no:['Destructive','The path difference is a whole number plus half a wavelength, so the waves arrive at M in antiphase.'],
+  mid:['In between','The path difference is not a whole or a half number of wavelengths.']};
+const ord=n=>n+((n%100>=11&&n%100<=13)?'th':(['th','st','nd','rd'][n%10]||'th'));
+const kName=k=>k===0?'start':k%2===0?ord(k/2)+' max':ord((k+1)/2)+' min';
+function stepK(dir){const h=lam()/2,c=(S.glide?S.glide.to:S.d)/h;const k=dir>0?Math.floor(c+1e-3)+1:Math.ceil(c-1e-3)-1;return k<0||k*h>DMAX+1e-9?null:k}
+function readouts(){
+  const l=lam(),st=state(),I=inten(S.d,S.f),wd=WORDS[st.kind],B=S.mode==='B',who=B?'B':'M';
+  $('cap').textContent=B?'B slides along MP; AM stays 60 cm.':'A and B stay put; M moves on an arc so AM stays 60 cm.';$('mkey').hidden=B;
+  $('dlab').textContent=B?'Distance moved by B':'Move M';
+  $('dval').textContent=B?S.d.toFixed(1)+' cm':'path difference '+S.d.toFixed(1)+' cm';
+  $('stay').textContent=`· ${who} stays put`;
+  $('fval').textContent=Math.round(S.f)+' Hz';
+  $('el').textContent=`v ÷ f = 340 ÷ ${Math.round(S.f)}`;$('rl').textContent=l.toFixed(1)+' cm';
+  $('ed').textContent=`BM − AM = ${(L+S.d).toFixed(1)} − ${L.toFixed(1)}`;$('rd').textContent=S.d.toFixed(1)+' cm';
+  $('er').textContent=`${S.d.toFixed(1)} ÷ ${l.toFixed(1)}`;$('rr').textContent=st.r.toFixed(2)+' λ';
+  $('vword').textContent=wd[0];$('vsub').textContent=wd[1];$('vcard').dataset.k=st.kind;
+  $('ival').textContent=Math.round(I*100)+'%';$('ibar').style.width=(I*100).toFixed(1)+'%';
+  const pk=stepK(-1),nk=stepK(1);
+  $('sb').textContent=pk===null?`◀ ${who}`:`◀ ${who} to ${kName(pk)}`;$('sb').disabled=pk===null;
+  $('sf').textContent=nk===null?`${who} ▶`:`${who} to ${kName(nk)} ▶`;$('sf').disabled=nk===null;
+  $('d').value=S.d;$('f').value=S.f;
+}
+function setD(v){S.d=Math.round(Math.min(DMAX,Math.max(0,v))*10)/10;S.glide=S.sweep=null;if(S.mode==='B')S.hintB=false;else S.hintM=false;$('note').textContent=''}
+function setF(v){S.f=Math.round(Math.min(FMAX,Math.max(200,v)));S.sweep=null}
+function step(dir){const k=stepK(dir);if(k===null)return;const to=k*lam()/2;
+  S.glide={from:S.d,to,t0:performance.now(),dur:450+Math.abs(to-S.d)*28};S.sweep=null;if(S.mode==='B')S.hintB=false;else S.hintM=false;$('note').textContent=''}
+function toMax(dir){
+  const note=$('note'),dl=S.d,who=S.mode==='B'?'B':'M';
+  if(dl<.05){note.textContent=`${who} is at the start: the path difference is 0, so M is a maximum at every frequency.`;return}
+  const r=dl/lam();let n;
+  if(dir>0)n=Math.floor(r+1e-3)+1;
+  else{n=Math.ceil(r-1e-3)-1;
+    if(n<1){note.textContent=Math.abs(r-1)<.04?'This is already the lowest frequency for a maximum here: path difference = 1λ.':
+      'No lower maximum. The path difference is less than 1λ, and a maximum needs 1λ, 2λ, 3λ … so f has to go up.';return}}
+  const ft=n*V/dl;
+  if(ft>FMAX){note.textContent=`The next maximum is above ${FMAX} Hz.`;return}
+  note.textContent=`A maximum needs path difference = ${n}λ, so λ = ${(dl/n).toFixed(1)} cm and f = 340 ÷ ${(dl/n/100).toFixed(3)} ≈ ${Math.round(ft)} Hz.`;
+  S.glide=null;S.sweep={f0:S.f,f1:ft,t0:performance.now(),dur:1800+Math.min(3000,Math.abs(ft-S.f)*1.2)};
+}
+const slowTxt=()=>{$('slow').textContent=`slowed about ${Math.round(V/(BASE*S.speed)/100)*100}×`};
+let last=performance.now(),lastKey='';
+
+$('d').addEventListener('input',e=>setD(+e.target.value));
+$('f').addEventListener('input',e=>setF(+e.target.value));
+$('fm').onclick=()=>setF(S.f-10);$('fp').onclick=()=>setF(S.f+10);
+$('up').onclick=()=>toMax(1);$('dn').onclick=()=>toMax(-1);
+$('sb').onclick=()=>step(-1);$('sf').onclick=()=>step(1);
+$('p0').onclick=()=>{setF(F0);S.d=0;S.glide=null;S.hintB=S.hintM=true;$('note').textContent=''};
+$('play').onclick=()=>{S.play=!S.play;$('play').textContent=S.play?'Pause':'Play'};
+for(const [id,key] of [['spd','speed'],['bgm','bg'],['mode','mode']])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  for(const o of $(id).children)o.setAttribute('aria-pressed',o===b);
+  if(key==='speed'){S.speed=+b.dataset.v;slowTxt()}
+  else if(key==='bg'){S.bg=b.dataset.v;$('zkey').hidden=S.bg!=='zones';F.zkey=''}
+  else if(b.dataset.v!==S.mode){S.mode=b.dataset.v;S.hover=false;$('note').textContent='';lastKey=''}});
+$('tr').onchange=e=>{S.troughs=e.target.checked};$('tk').onchange=e=>{S.ticks=e.target.checked};
+
+const local=(c,e)=>{const r=c.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+function nearT(q){
+  if(S.t===0){const g=geo(),b=toS(g.B),a=toS({x:L*uB.x,y:L*uB.y}),z=toS({x:FAR*uB.x,y:FAR*uB.y});if(Math.hypot(q.x-b.x,q.y-b.y)<30)return true;
+    const vx=z.x-a.x,vy=z.y-a.y,t=Math.max(0,Math.min(1,((q.x-a.x)*vx+(q.y-a.y)*vy)/(vx*vx+vy*vy)));return Math.hypot(q.x-a.x-t*vx,q.y-a.y-t*vy)<14}
+  if(S.t===1){const m=toS(M2(S.d)),c=toS(A2);if(Math.hypot(q.x-m.x,q.y-m.y)<34)return true;
+    const f=Math.atan2(c.y-q.y,q.x-c.x);return Math.abs(Math.hypot(q.x-c.x,q.y-c.y)-L*T.sc)<16&&f>PH0-.1&&f<PH1+.1}
+  return false}
+function moveT(q){if(S.mode==='B'){const w=toW(q.x,q.y);setD(w.x*uB.x+w.y*uB.y-L)}
+  else{const c=toS(A2),f=Math.min(PH1,Math.max(PH0,Math.atan2(c.y-q.y,q.x-c.x)));setD(dlOfPhi(f))}}
+cv.addEventListener('pointerdown',e=>{const q=local(cv,e);if(!nearT(q))return;S.drag=true;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';moveT(q);e.preventDefault()});
+cv.addEventListener('pointermove',e=>{const q=local(cv,e);if(S.drag){moveT(q);return}S.hover=nearT(q);cv.style.cursor=S.hover?'grab':'default'});
+const endDrag=()=>{S.drag=false;cv.style.cursor=S.hover?'grab':'default'};
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+cv.addEventListener('pointerleave',()=>{if(!S.drag)S.hover=false});
+const gc=$('graph'),gset=e=>{const q=local(gc,e);setD((q.x-G.l)/G.w*DMAX)};
+gc.addEventListener('pointerdown',e=>{S.gdrag=true;gc.setPointerCapture(e.pointerId);gset(e)});
+gc.addEventListener('pointermove',e=>{if(S.gdrag)gset(e)});
+gc.addEventListener('pointerup',()=>{S.gdrag=false});gc.addEventListener('pointercancel',()=>{S.gdrag=false});
+
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  requestAnimationFrame(frame);
+  const tg=S.mode==='M'?1:0;if(S.t!==tg)S.t=RM?tg:tg>S.t?Math.min(1,S.t+dt/1.6):Math.max(0,S.t-dt/1.6);
+  if(S.glide){const q=(now-S.glide.t0)/S.glide.dur;S.d=lerp(S.glide.from,S.glide.to,ease(q));if(q>=1){S.d=S.glide.to;S.glide=null}}
+  if(S.sweep){const q=Math.min(1,(now-S.sweep.t0)/S.sweep.dur);S.f=lerp(S.sweep.f0,S.sweep.f1,ease(q));if(q>=1){S.f=S.sweep.f1;S.sweep=null}}
+  if(S.play)S.phi=(S.phi+2*Math.PI*BASE*S.speed/lam()*dt)%(2*Math.PI);
+  try{drawMain();drawStrip();drawGraph();drawScope()}catch(err){console.error(err)}
+  const key=[S.d,S.f,S.mode,!!S.glide].join('|');if(key!==lastKey){lastKey=key;readouts()}
+}
+$('play').textContent=S.play?'Pause':'Play';slowTxt();readouts();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

@@ -59,6 +59,17 @@
       "updated": "2026-12-03",
       "source": "Two-Speaker Interference.html",
       "hidden": false
+    },
+    {
+      "class": "grade-10-science",
+      "slug": "reaction-types-flashcards",
+      "added": "2026-12-08",
+      "title": "Reaction Types Flashcards",
+      "description": "Flip through four decks of balanced equations, from easy to challenge, and name each reaction type: synthesis, decomposition, single or double replacement, combustion or neutralization. Mark yourself, see a diagram of where the atoms go, and replay the cards you missed.",
+      "unit": "Chemistry",
+      "updated": "2026-12-08",
+      "source": "Reaction Types Flashcards.html",
+      "hidden": false
     }
   ]
 }

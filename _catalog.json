@@ -70,6 +70,17 @@
       "updated": "2026-12-08",
       "source": "Reaction Types Flashcards.html",
       "hidden": false
+    },
+    {
+      "class": "grade-12-physics",
+      "slug": "resonance-and-damping",
+      "added": "2026-12-09",
+      "title": "Resonance and Damping",
+      "description": "Push a swing in time, ride a motorbike over a bump with different shock-absorber oils, and drive a spring to find its resonance peak. Then see Barton's pendulums, buildings on a shaking table, MRI and the Millennium Bridge, and finish with a self-marked exit ticket. Progress is saved on your own device.",
+      "unit": "Waves",
+      "updated": "2026-12-09",
+      "source": "Resonance and Damping.html",
+      "hidden": false
     }
   ]
 }

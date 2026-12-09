@@ -1,0 +1,1939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C4.4 Resonance and damping</title>
+<style>
+:root{
+  --bg:#F3F5F5; --card:#FFFFFF; --ink:#18272B; --mut:#586A6F; --line:#D3DCDD; --soft:#EAF0F0;
+  --teal:#005B62; --teal2:#0B7C85; --tealbg:#E2F0F1;
+  --light:#D9860A; --crit:#12876F; --heavy:#5B3F9E; --none:#6F8086;
+  --ok:#12733F; --okbg:#E3F4EA; --no:#B3261E; --nobg:#FBE9E7;
+  --r:12px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Inter,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3,h4,p,ul,ol{margin:0}
+button,input,select{font:inherit;color:inherit}
+button,label{touch-action:manipulation}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+i.v{font-family:Georgia,"Times New Roman",serif;font-style:italic}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:var(--teal);color:#fff;box-shadow:0 1px 6px rgba(0,0,0,.18)}
+.top-in{max-width:1180px;margin:0 auto;padding:9px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.ttl{font-weight:700;font-size:18px;white-space:nowrap}
+.ttl .code{display:inline-block;background:#fff;color:var(--teal);border-radius:6px;padding:0 8px;margin-right:8px}
+.trk{display:flex;gap:5px;flex:1;min-width:300px}
+.trk button{flex:1;min-width:22px;height:26px;border:0;border-radius:6px;background:rgba(255,255,255,.2);color:#fff;font-size:13px;font-weight:700;cursor:default;padding:0}
+.trk button.done{background:#9FD8C3;color:#063b34;cursor:pointer}
+.trk button.cur{background:#fff;color:var(--teal);cursor:pointer;outline:2px solid #9FD8C3;outline-offset:1px}
+.trk-txt{font-size:14px;opacity:.95;white-space:nowrap}
+
+.lead{padding:18px 0 4px;color:var(--mut);font-size:16px}
+
+/* steps */
+.step{margin:14px 0;scroll-margin-top:58px}
+.step-h{scroll-margin-top:58px;outline:none;display:flex;align-items:center;gap:12px;font-size:20px;font-weight:700;padding:10px 4px}
+.step-h .num{flex:none;width:32px;height:32px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:15px}
+.step-h .st{margin-left:auto;font-size:13px;font-weight:600;color:var(--mut)}
+.step.done .step-h .num{background:#9FD8C3;color:#063b34}
+.step.upcoming{background:#E4E9EA;border:1px solid var(--line);border-radius:var(--r);margin:8px 0}
+.step.upcoming .step-h{font-size:16px;color:#7C8B8F;padding:8px 14px}
+.step.upcoming .step-h .num{background:#B9C4C6;width:26px;height:26px;font-size:13px}
+.step.upcoming .step-b,.step.upcoming .movebox{display:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+@media (max-width:700px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px}
+.card h3{font-size:18px;margin-bottom:8px;color:var(--teal)}
+.card p+p,.card ul+p,.card p+ul{margin-top:10px}
+.card ul,.card ol{padding-left:22px}
+.card li+li{margin-top:6px}
+.small{font-size:14.5px;color:var(--mut)}
+.eq{font-family:Georgia,"Times New Roman",serif;font-size:18px;white-space:nowrap}
+
+.movebox{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:12px 16px;border-radius:var(--r);background:var(--tealbg);border:1px solid #B9D9DB;font-weight:600;cursor:pointer}
+.movebox input{width:22px;height:22px;accent-color:var(--teal)}
+.movebox.wait{background:#EDF0F0;border-color:var(--line);color:#7C8B8F;cursor:not-allowed;font-weight:500}
+.movebox.ticked{background:#fff;color:var(--mut);cursor:default;font-weight:500}
+
+/* formulas that stand out */
+.fx{font-family:Georgia,"Times New Roman",serif;font-size:25px;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;color:var(--ink)}
+.fx i{font-style:italic}
+.fr{display:inline-flex;flex-direction:column;align-items:center;line-height:1.12;font-size:.86em}
+.fr>span:first-child{border-bottom:1.6px solid currentColor;padding:0 6px 1px}
+.fr>span:last-child{padding:1px 6px 0}
+.sq{display:inline-flex;align-items:stretch}
+.sq::before{content:"";width:15px;background:no-repeat center/100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 40' preserveAspectRatio='none'%3E%3Cpath d='M0.5 25 L3.5 23 L7.5 38 L14.2 0.8' fill='none' stroke='%2318272B' stroke-width='1.7' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")}
+.sq>span{border-top:1.6px solid currentColor;padding:4px 4px 1px 2px;display:inline-flex;align-items:center}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.fbox{background:var(--tealbg);border:1px solid #B9D9DB;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.fbox .lab{font-size:13.5px;color:var(--mut)}
+.fbox.wide{flex-direction:row;justify-content:center;gap:16px;flex-wrap:wrap}
+.osc{display:flex;gap:14px;align-items:stretch;margin-top:8px}
+.osc>canvas{flex:0 0 42%;width:42%;border:1px solid var(--line);border-radius:10px;background:#FBFCFC}
+.osc>div{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
+.numline{font-size:15px}
+.seg{display:inline-flex;border:1px solid var(--teal);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:#fff;color:var(--teal);padding:8px 14px;font-weight:700;cursor:pointer;min-height:42px;border-right:1px solid var(--teal)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--teal);color:#fff}
+.fig{border:1px solid var(--line);border-radius:10px;background:#FBFCFC;overflow:hidden;margin-top:10px}
+.fig .ctl{margin:0;padding:8px 12px 10px;border-top:1px solid var(--line);background:#fff}
+.we-grid{display:grid;grid-template-columns:1fr 310px;gap:18px;align-items:start}
+@media (max-width:760px){.we-grid{grid-template-columns:1fr}}
+.we-vis{border:1px solid var(--line);border-radius:10px;background:#FBFCFC;overflow:hidden}
+.we-vis.wait{border-style:dashed;display:grid;place-items:center;min-height:150px;color:#7C8B8F;font-size:14px;text-align:center;padding:10px}
+.we-vis .cap{border-top:1px solid var(--line)}
+
+.rd-grid{display:grid;grid-template-columns:1fr 300px;gap:18px;align-items:start}
+@media (max-width:760px){.rd-grid{grid-template-columns:1fr}}
+/* SL / HL colour key */
+.lvl{display:flex;gap:16px;font-size:13.5px;color:var(--mut);margin:-2px 0 8px}
+.lvl .sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;background:var(--tealbg);border:1px solid #9CC9CC}
+.lvl .sw.hl,.fbox.hl{background:#F5E8F3;border-color:#D7AFCF}
+.fbox.hl{position:relative}
+.hltag{position:absolute;top:6px;right:8px;font-size:11px;font-weight:800;letter-spacing:.05em;color:#7A2E6B;background:#fff;border:1px solid #D7AFCF;border-radius:10px;padding:0 7px}
+/* a moving picture beside a prediction */
+.pv{display:grid;grid-template-columns:1fr 380px;gap:18px;align-items:start}
+.pv.done{display:block}
+@media (max-width:820px){.pv{grid-template-columns:1fr}}
+.pvfig{border:1px solid var(--line);border-radius:10px;background:#FBFCFC;overflow:hidden}
+/* a task that has been ignored for a minute: a pulsing glow and an arrow */
+.tasks li{padding:4px 8px;margin:0 -8px;border-radius:8px;position:relative}
+.tasks li.nudge{background:#FFF6DA;animation:nudge 1.3s ease-in-out infinite}
+.tasks li.nudge::after{content:"➜";position:absolute;left:-26px;top:1px;font-size:22px;line-height:1.2;color:#D9860A;animation:poke 1.3s ease-in-out infinite}
+@keyframes nudge{0%,100%{box-shadow:0 0 0 0 rgba(217,134,10,0)}50%{box-shadow:0 0 0 8px rgba(217,134,10,.42)}}
+@keyframes poke{0%,100%{transform:translateX(-4px) scale(.8)}50%{transform:translateX(3px) scale(1.3)}}
+@media (prefers-reduced-motion:reduce){.tasks li.nudge,.tasks li.nudge::after{animation:none}.tasks li.nudge{box-shadow:0 0 0 3px rgba(217,134,10,.5)}}
+
+/* I can */
+.ican{list-style:none;padding:0!important}
+.ican li{display:flex;gap:10px;align-items:flex-start}
+.ican .dot{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid #A9B7BA;margin-top:3px}
+.ican .dot.got{background:var(--ok);border-color:var(--ok)}
+.ican .dot.near{background:linear-gradient(90deg,var(--light) 50%,#fff 50%);border-color:var(--light)}
+.ican .dot.again{border-color:var(--no)}
+.ican .tag{font-size:13px;font-weight:700;margin-left:6px}
+.tag.got{color:var(--ok)}.tag.near{color:#9A5D00}.tag.again{color:var(--no)}
+
+/* buttons, inputs */
+.btn{border:1px solid var(--teal);background:#fff;color:var(--teal);border-radius:9px;padding:8px 16px;font-weight:700;cursor:pointer;min-height:42px}
+.btn.pri{background:var(--teal);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.big{font-size:19px;padding:12px 26px;min-width:150px}
+.btn:active:not(:disabled){transform:translateY(1px)}
+input[type=range]{-webkit-appearance:none;appearance:none;height:28px;background:transparent;width:100%;margin:0;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#C5D0D2}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#C5D0D2}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--teal);border:3px solid #fff;box-shadow:0 0 0 1px var(--teal);margin-top:-9px;cursor:pointer}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--teal);border:3px solid #fff;box-shadow:0 0 0 1px var(--teal);cursor:pointer}
+.ctl{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:center;margin-top:12px}
+.ctl .grp{display:flex;flex-direction:column;gap:2px;min-width:230px;flex:1}
+.ctl .grp label{font-size:14.5px;font-weight:600}
+.ctl .grp .val{font-weight:700;color:var(--teal)}
+.chip{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:1px solid rgba(0,0,0,.15)}
+
+/* sims */
+.simrow{display:flex;gap:16px;align-items:stretch;margin-top:12px}
+.simrow>.pane{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;background:#FBFCFC;overflow:hidden;position:relative}
+canvas{display:block;width:100%}
+/* tall, narrow screens (an iPad held upright): the picture sits above its graph */
+@media (max-width:900px){.simrow.stk{flex-direction:column}.simrow.stk>.pane{flex:none!important;width:100%}.simrow.stk canvas{height:300px!important}}
+.cap{font-size:13.5px;color:var(--mut);padding:6px 10px;border-top:1px solid var(--line);background:#fff}
+.read{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:10px;font-size:15px}
+.read b{color:var(--teal)}
+.tasks{list-style:none;padding:0!important;margin-top:14px!important;border-top:1px dashed var(--line);padding-top:12px!important}
+.tasks li{display:flex;gap:10px;align-items:flex-start}
+.tasks li>span{flex:1}
+.tasks li::before{content:"";flex:none;width:20px;height:20px;border:2px solid #A9B7BA;border-radius:5px;margin-top:2px}
+.tasks li.ok::before{background:var(--ok);border-color:var(--ok);content:"✓";color:#fff;font-size:14px;line-height:17px;text-align:center;font-weight:700}
+.tasks li.ok{color:var(--mut)}
+.note{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--okbg);border:1px solid #BFE3CC}
+.note.warn{background:var(--nobg);border-color:#F3C4BE}
+.note.info{background:var(--tealbg);border-color:#B9D9DB}
+[hidden]{display:none!important}
+
+/* questions */
+.q{margin-top:14px}
+.q .stem{font-weight:600;margin-bottom:8px}
+.opts{display:grid;gap:8px}
+.opts.cols2{grid-template-columns:1fr 1fr}
+.opts.cols4{grid-template-columns:repeat(4,1fr)}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;background:#fff;cursor:pointer;text-align:left;width:100%}
+.opt:hover{border-color:var(--teal2)}
+.opt.sel{border-color:var(--teal);background:var(--tealbg)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--no);background:var(--nobg)}
+.opt .k{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid #9AA9AD;display:grid;place-items:center;font-size:13px;font-weight:700}
+.opt.sel .k{background:var(--teal);border-color:var(--teal);color:#fff}
+.opt canvas{border-radius:6px;background:#fff}
+.opt.g{flex-direction:column;align-items:stretch}
+.fb{margin-top:8px;font-size:15px}
+.fb.ok{color:var(--ok);font-weight:600}.fb.no{color:var(--no);font-weight:600}
+
+/* drag names */
+.dz-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:12px}
+.dz{border:1px solid var(--line);border-radius:10px;background:#FBFCFC;overflow:hidden}
+.slot{margin:8px;min-height:46px;border:2px dashed #A9B7BA;border-radius:9px;display:grid;place-items:center;color:#7C8B8F;font-size:14px}
+.slot.over{border-color:var(--teal);background:var(--tealbg)}
+.slot.bad{border-color:var(--no);background:var(--nobg)}
+.slot.good{border-style:solid;border-color:var(--ok);background:var(--okbg)}
+.tray{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;min-height:46px;align-items:center}
+.nm-chip{background:var(--teal);color:#fff;border-radius:9px;padding:9px 16px;font-weight:700;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.nm-chip.picked{outline:3px solid #9FD8C3}
+.nm-chip.float{position:fixed;z-index:50;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:grabbing}
+.dz .desc{padding:0 12px 12px;font-size:15px}
+
+/* worked example */
+.we-part{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.we-q{font-weight:600}
+.we-ctx{color:var(--mut);margin-top:12px;font-style:italic}
+.we-steps{margin-top:8px;display:grid;gap:8px}
+.we-step{border-left:4px solid var(--teal);background:var(--tealbg);padding:8px 12px;border-radius:0 8px 8px 0}
+.we-step b{color:var(--teal)}
+.we-btns{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+
+/* articles */
+.art h3{margin-bottom:2px}
+.art .kick{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.art p{margin-top:10px}
+.refs{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font-size:14.5px}
+.refs h4{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
+.refs p{padding-left:28px;text-indent:-28px;margin-top:6px;overflow-wrap:anywhere}
+.cite{background:#FFF6DA;border-radius:3px}
+
+/* exit ticket */
+.xt-q{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.xt-q .n{font-size:13px;font-weight:700;color:var(--mut);letter-spacing:.05em;text-transform:uppercase}
+.xt-res{display:grid;gap:8px;margin-top:10px}
+.xt-res .rowr{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff}
+.xt-res .badge{flex:none;font-size:13px;font-weight:700;border-radius:20px;padding:2px 10px}
+.badge.got{background:var(--okbg);color:var(--ok)}.badge.near{background:#FFF1D6;color:#8A5300}.badge.again{background:var(--nobg);color:var(--no)}
+.xt-res .backs{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.xt-res a{font-size:14px;color:var(--teal);font-weight:600;white-space:nowrap}
+.score{font-size:26px;font-weight:800;color:var(--teal)}
+table.times{border-collapse:collapse;font-size:14.5px;margin-top:8px}
+table.times td{padding:3px 14px 3px 0;border-bottom:1px solid var(--soft)}
+table.runs{border-collapse:collapse;font-size:14.5px;width:100%;margin-top:10px}
+table.runs th,table.runs td{text-align:left;padding:5px 10px;border-bottom:1px solid var(--soft)}
+table.runs th{font-size:13px;color:var(--mut);font-weight:700}
+.foot{color:var(--mut);font-size:13.5px;padding:26px 0 40px;display:flex;gap:18px;flex-wrap:wrap}
+.foot button{border:0;background:none;color:var(--teal);text-decoration:underline;cursor:pointer;padding:0;font-size:13.5px}
+.teacher{background:#FFF6DA;border:1px solid #EBD58C;border-radius:10px;padding:8px 14px;margin-top:12px;font-size:14.5px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="ttl"><span class="code">C4·4</span>Resonance and damping</div>
+    <nav class="trk" id="trk" aria-label="Sections of this page"></nav>
+    <div class="trk-txt" id="trkTxt"></div>
+  </div>
+</header>
+
+<main class="wrap">
+<p class="lead">One section opens at a time. Finish it, tick the box at the bottom, and the next one opens. Allow about 45 minutes.</p>
+<div class="teacher" id="teacherNote" hidden>Teacher view: every section is open and nothing is saved. Remove <b>?open</b> from the address to see it as a student.</div>
+
+<!-- 1 -->
+<section class="step" id="s-aim" data-title="Aim">
+  <div class="step-b"><div class="grid2">
+    <div class="card">
+      <h3>I can…</h3>
+      <ul class="ican" id="icanList">
+        <li data-ic="1"><span class="dot"></span><span>tell a system's <b>natural frequency</b> from the <b>driving frequency</b><span class="tag"></span></span></li>
+        <li data-ic="2"><span class="dot"></span><span>describe <b>resonance</b> and sketch how amplitude changes with driving frequency<span class="tag"></span></span></li>
+        <li data-ic="3"><span class="dot"></span><span>describe what <b>more damping</b> does to the resonance peak<span class="tag"></span></span></li>
+        <li data-ic="4"><span class="dot"></span><span>recognise <b>light, critical and heavy damping</b> from a displacement–time graph<span class="tag"></span></span></li>
+        <li data-ic="5"><span class="dot"></span><span>explain real examples of resonance, <b>useful</b> and <b>harmful</b><span class="tag"></span></span></li>
+      </ul>
+      <p class="small" id="icanNote">The exit ticket at the end marks each of these for you.</p>
+      <p style="margin-top:12px"><b>Today:</b> what happens when energy leaks out of an oscillation (damping), and what happens when something keeps pushing it (driving).</p>
+    </div>
+    <div class="card">
+      <h3>What you already know</h3>
+      <div class="lvl" aria-label="Colour key"><span><span class="sw"></span>SL and HL</span><span><span class="sw hl"></span>HL only</span></div>
+      <p>Pull an oscillator aside and let go. It oscillates at its own <b>natural frequency</b>, <i class="v">f</i><sub>0</sub>. The system sets <i class="v">f</i><sub>0</sub>, not how hard you start it.</p>
+      <div class="fgrid">
+        <div class="fbox"><span class="fx"><i>f</i> = <span class="fr"><span>1</span><span><i>T</i></span></span></span><span class="lab">frequency and period</span></div>
+        <div class="fbox"><span class="fx"><i>ω</i><span>=</span><span>2π<i>f</i></span></span><span class="lab">angular frequency</span></div>
+        <div class="fbox"><span class="fx"><i>a</i><span>=</span><span>−<i>ω</i><sup style="font-size:.55em">2</sup><i>x</i></span></span><span class="lab">what makes it simple harmonic</span></div>
+        <div class="fbox hl"><span class="hltag">HL</span><span class="fx"><i>E</i> ∝ <span><i>x</i><sub style="font-size:.55em">0</sub><sup style="font-size:.55em">2</sup></span></span><span class="lab">energy and amplitude <i class="v">x</i><sub>0</sub></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="card">
+      <h3>A pendulum</h3>
+      <div class="osc">
+        <canvas id="aimPend" style="height:230px" role="img" aria-label="A pendulum swinging"></canvas>
+        <div>
+          <div class="fbox"><span class="fx"><i>T</i> = 2π<span class="sq"><span><span class="fr"><span><i>L</i></span><span><i>g</i></span></span></span></span></span><span class="lab">set by the length (and <i class="v">g</i>), not by the mass</span></div>
+          <div class="numline" id="aimPendNum"></div>
+          <div class="grp"><label style="font-size:14.5px;font-weight:600">Length <i class="v">L</i>: <span class="val" id="aimLVal" style="color:var(--teal)"></span></label><input type="range" id="aimL" min="0.25" max="2.00" step="0.05" value="1.00" aria-label="Pendulum length in metres"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>A mass on a spring</h3>
+      <div class="osc">
+        <canvas id="aimSpring" style="height:230px" role="img" aria-label="A mass bouncing on a spring"></canvas>
+        <div>
+          <div class="fbox"><span class="fx"><i>T</i> = 2π<span class="sq"><span><span class="fr"><span><i>m</i></span><span><i>k</i></span></span></span></span></span><span class="lab">more mass: slower. Stiffer spring: faster</span></div>
+          <div class="numline" id="aimSprNum"></div>
+          <div class="grp"><label style="font-size:14.5px;font-weight:600">Mass <i class="v">m</i>: <span class="val" id="aimMVal" style="color:var(--teal)"></span></label><input type="range" id="aimM" min="0.10" max="1.00" step="0.05" value="0.50" aria-label="Mass in kilograms"></div>
+          <div class="grp"><label style="font-size:14.5px;font-weight:600">Spring constant <i class="v">k</i>: <span class="val" id="aimKVal" style="color:var(--teal)"></span></label><input type="range" id="aimK" min="5" max="50" step="1" value="20" aria-label="Spring constant in newtons per metre"></div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- 2 -->
+<section class="step" id="s-swing" data-title="Push the swing" data-sim="1">
+  <div class="step-b"><div class="card">
+    <h3>Push the swing</h3>
+    <div id="swPredict"><div class="pv"><div>
+      <div class="q"><div class="stem">Before you start. You can only give small pushes, and you want the swing as high as possible. How often should you push?</div>
+        <div class="opts" id="swPredOpts"></div>
+        <div class="we-btns"><button class="btn pri" id="swPredGo" disabled>Lock in my prediction</button></div>
+      </div>
+    </div><div class="pvfig"><canvas id="swPreview" style="height:230px" role="img" aria-label="A person gives a child on a swing one push"></canvas><div class="cap">This is what you will be working with.</div></div></div></div>
+    <div id="swSim" hidden>
+      <p>Click <b>Push</b> (or press the space bar) each time you want the person to push. Every push is the same size. It works best if you push just as the swing starts to move away from the person. The graph marks each push so you can compare your pushing frequency with the swing's own frequency.</p>
+      <div class="simrow stk">
+        <div class="pane" style="flex:0 0 40%"><canvas id="swScene" style="height:340px" role="img" aria-label="A person pushing a swing"></canvas></div>
+        <div class="pane"><canvas id="swGraph" style="height:340px" role="img" aria-label="Graph of swing angle against time with a mark for each push"></canvas></div>
+      </div>
+      <div class="ctl">
+        <button class="btn pri big" id="swPush">Push</button>
+        <button class="btn" id="swReset">Stop the swing</button>
+        <div class="grp" style="max-width:420px">
+          <label><input type="checkbox" id="swAuto" style="width:18px;height:18px;vertical-align:-3px;accent-color:#005B62"> Push for me at a steady rate: <span class="val" id="swAutoVal">0.80 Hz</span></label>
+          <input type="range" id="swAutoF" min="0.10" max="1.00" step="0.01" value="0.80" aria-label="Automatic pushing frequency in hertz">
+        </div>
+      </div>
+      <div class="read" id="swRead"></div>
+      <ul class="tasks" id="swTasks">
+        <li data-t="a">Build the swing up to 30° or more.</li>
+        <li data-t="b">Now use pushes to stop it: get it below 10°. The Stop button does not count: if you press it, build back up to 30° first.</li>
+        <li data-t="c">Switch on “Push for me”. Leave it at 0.80 Hz for a few swings, then set it to 0.40 Hz.</li>
+      </ul>
+      <div class="q" id="swQ" hidden><div class="stem">The swing got biggest when the pushing frequency was…</div><div class="opts" id="swQOpts"></div><div class="fb" id="swQFb"></div></div>
+      <div class="note" id="swDone" hidden><b>That is resonance.</b> A small push, repeated at the system's natural frequency, builds a large amplitude. The swing stops getting higher when each push adds only as much energy as the swing loses in one swing. <span id="swPredBack"></span></div>
+    </div>
+  </div></div>
+</section>
+
+<!-- 3 -->
+<section class="step" id="s-shock" data-title="A bike hits a bump" data-sim="1">
+  <div class="step-b"><div class="card">
+    <h3>A bike hits a bump</h3>
+    <div class="pv" id="shPv"><div>
+    <p>A motorbike's rear shock absorber is a spring wrapped around a tube of oil. The spring stores the energy of a bump. A piston on the end of the rod has to force its way through the oil, and that takes energy out of the bounce. This taking-away of energy is <b>damping</b>.</p>
+    <div id="shPredict">
+      <div class="q"><div class="stem">Before you start. True or false: the thicker the oil, the sooner the bike settles at its ride height and stays there.</div>
+        <div class="opts cols2" id="shPredOpts"></div>
+        <div class="we-btns"><button class="btn pri" id="shPredGo" disabled>Lock in my prediction</button></div>
+      </div>
+    </div>
+    </div><div class="pvfig" id="shPvFig"><canvas id="shPreview" style="height:250px" role="img" aria-label="A motorbike rides over a bump and its shock absorber is squashed"></canvas><div class="cap">This is what you will be working with.</div></div></div>
+    <div id="shSim" hidden>
+      <p style="margin-top:10px">Choose an oil, then ride over the bump. The bump squashes the spring by 6 cm. Watch the close-up, the energy bars and the graph.</p>
+      <div class="simrow stk">
+        <div class="pane" style="flex:0 0 46%"><canvas id="shScene" style="height:360px" role="img" aria-label="Motorbike and a close-up of its shock absorber"></canvas></div>
+        <div class="pane"><canvas id="shGraph" style="height:360px" role="img" aria-label="Graph of spring compression against time"></canvas></div>
+      </div>
+      <div class="ctl">
+        <div class="grp" style="max-width:520px">
+          <label>Oil thickness: <span class="val" id="shOilVal"></span></label>
+          <input type="range" id="shOil" min="0" max="12" step="1" value="2" aria-label="Oil thickness from 0, no oil, to 12, thickest">
+          <div class="small" style="display:flex;justify-content:space-between"><span>0 · no oil</span><span>thin</span><span>thick · 12</span></div>
+        </div>
+        <button class="btn pri big" id="shGo">Hit the bump</button>
+        <button class="btn" id="shClear">Clear the graph</button>
+      </div>
+      <table class="runs" id="shRuns" hidden><thead><tr><th>Oil</th><th>Times it went past ride height</th><th>Back within 2 mm of ride height after</th></tr></thead><tbody></tbody></table>
+      <ul class="tasks" id="shTasks">
+        <li data-t="a">Ride over the bump with no oil (0).</li>
+        <li data-t="b">Try a thin oil (1, 2 or 3). Does the time for one bounce change as the bounces get smaller?</li>
+        <li data-t="c">Try the thickest oil (12).</li>
+        <li data-t="d">Find the oil that gets the bike back to ride height fastest <b>without going past it</b>.</li>
+      </ul>
+      <div class="note" id="shDone" hidden><b>Oil 7 does it.</b> Thinner oil lets the bike bounce past its ride height. Thicker oil never overshoots, but it takes longer to get back. <span id="shPredBack"></span></div>
+    </div>
+  </div></div>
+</section>
+
+<!-- 4 -->
+<section class="step" id="s-kinds" data-title="Three kinds of damping">
+  <div class="step-b"><div class="card">
+    <h3>Three kinds of damping</h3>
+    <p>These three graphs come from the bike you just rode, with oils 2, 7 and 12. Drag each name onto its graph (or tap a name, then tap a graph).</p>
+    <div class="dz-row" id="kdRow"></div>
+    <div class="tray" id="kdTray"></div>
+    <div class="fb" id="kdFb"></div>
+    <div class="note" id="kdDone" hidden>In all three, damping transfers energy out of the oscillation: here, into thermal energy in the oil. The colours stay the same for the rest of this page: <span class="chip" style="background:var(--light)"></span>light, <span class="chip" style="background:var(--crit)"></span>critical, <span class="chip" style="background:var(--heavy)"></span>heavy.</div>
+  </div></div>
+</section>
+
+<!-- 5 -->
+<section class="step" id="s-drive" data-title="Drive it" data-sim="1">
+  <div class="step-b"><div class="card">
+    <h3>Drive it</h3>
+    <p>The same spring and the same oils, now on a test bench. An oscillator moves the top of the spring up and down by 1 cm at a frequency you choose: the <b>driving frequency</b>. Left alone, this mass bounces at 1.00 Hz: that is its <b>natural frequency</b>.</p>
+    <div class="simrow">
+      <div class="pane" style="flex:0 0 27%"><canvas id="drRig" style="height:330px" role="img" aria-label="A mass on a spring in oil, driven from above by an oscillator"></canvas><canvas id="drRing" style="height:96px;border-top:1px solid #D3DCDD" role="img" aria-label="How the mass moves if it is let go in this oil"></canvas></div>
+      <div class="pane"><canvas id="drCurve" style="height:380px" role="img" aria-label="Graph of amplitude against driving frequency"></canvas>
+        <div id="drFWrap" style="position:relative;height:46px"><input type="range" id="drF" min="0.10" max="2.50" step="0.01" value="0.30" aria-label="Driving frequency in hertz" style="position:absolute;top:8px"></div>
+      </div>
+    </div>
+    <div class="ctl">
+      <div class="grp" style="max-width:420px">
+        <label>Oil thickness: <span class="val" id="drOilVal"></span></label>
+        <input type="range" id="drOil" min="1" max="6" step="1" value="1" aria-label="Oil thickness from 1 to 6">
+        <div class="small" style="display:flex;justify-content:space-between"><span>1 · thin</span><span>thick · 6</span></div>
+      </div>
+      <button class="btn" id="drKeep" disabled>Keep this curve</button>
+      <button class="btn" id="drClear" disabled>Clear kept curves</button>
+    </div>
+    <div class="read" id="drRead"></div>
+    <ul class="tasks" id="drTasks">
+      <li data-t="a">Drag the driving frequency slowly from one end of the graph to the other. The graph draws the amplitude the mass settles to at each frequency.</li>
+      <li data-t="b">Park the driver where the amplitude is largest and hold it there for a few seconds. Oil 1 or 2 makes this easiest: with oil 1, give it time to build up.</li>
+      <li data-t="c">Change the oil and watch the whole curve change. Keep at least two curves so you can compare them.</li>
+    </ul>
+    <div class="note info" id="drDone" hidden>Two things to take from this. First, look at the readouts: once it settles, the mass moves at the <b>driving</b> frequency, whatever its natural frequency is. Second, the shaded band marks the driving frequencies that give at least 70% of the peak amplitude. From oil 1 to oil 3 the band gets wider and the peak gets lower. With the thickest oil there is no peak at all.</div>
+  </div></div>
+</section>
+
+<!-- 6 -->
+<section class="step" id="s-barton" data-title="Barton's pendulums" data-sim="1">
+  <div class="step-b"><div class="card">
+    <h3>Barton's pendulums</h3>
+    <p>One heavy pendulum (the driver) and seven light paper cones hang from the same string. The driver tugs the string as it swings, so every cone is driven at the driver's frequency. Each cone has its own natural frequency, set by its length.</p>
+    <div class="simrow stk">
+      <div class="pane" style="flex:0 0 50%"><canvas id="baScene" style="height:380px" role="img" aria-label="A row of pendulums of different lengths hanging from one string"></canvas></div>
+      <div class="pane"><canvas id="baChart" style="height:380px" role="img" aria-label="Swing amplitude of each cone against its natural frequency"></canvas></div>
+    </div>
+    <div class="ctl">
+      <div class="grp"><label>Driver length: <span class="val" id="baLVal"></span></label><input type="range" id="baL" min="15" max="75" step="1" value="60" aria-label="Driver pendulum length in centimetres"></div>
+      <div class="grp"><label>Cone size (air resistance): <span class="val" id="baCVal"></span></label><input type="range" id="baC" min="1" max="5" step="1" value="1" aria-label="Cone size from 1, smallest, to 5, biggest"></div>
+    </div>
+    <ul class="tasks" id="baTasks">
+      <li data-t="a">Change the driver's length until the 39 cm cone swings the most. Give it a few seconds to settle each time.</li>
+      <li data-t="b">Now fit the biggest cones (size 5): more air resistance, so more damping.</li>
+    </ul>
+    <div class="q" id="baQ" hidden><div class="stem">With the biggest cones, compared with the smallest…</div><div class="opts" id="baQOpts"></div><div class="fb" id="baQFb"></div></div>
+    <div class="note" id="baDone" hidden><b>This is the resonance curve again, built from seven oscillators at once.</b> Each cone is one point on it. With little damping the matching cone swings far more than the rest. With more damping the peak flattens: the matching cone swings only a little more than its neighbours, and every swing is smaller. Look at the timing too: cones shorter than the driver move with it, and longer ones move against it.</div>
+  </div></div>
+</section>
+
+<!-- 7 -->
+<section class="step" id="s-words" data-title="Resonance in words">
+  <div class="step-b"><div class="grid2">
+    <div class="card">
+      <h3>Resonance in words</h3>
+      <ul>
+        <li><b>Natural frequency</b> <i class="v">f</i><sub>0</sub>: the frequency a system oscillates at when it is left alone.</li>
+        <li><b>Driving frequency:</b> the frequency of the periodic force acting on it. Once things settle, the system oscillates at the driving frequency.</li>
+        <li><b>Resonance:</b> the amplitude is largest when the driving frequency matches the natural frequency.</li>
+        <li><b>More damping:</b> the peak is lower, wider, and at a slightly lower frequency.</li>
+      </ul>
+      <canvas id="wdFig" style="height:210px;margin-top:10px" role="img" aria-label="Resonance curves for light and heavier damping"></canvas>
+      <p><b>What a wider peak means.</b> A lightly damped system keeps the energy from many earlier pushes. A driver in step with it adds to that every cycle, so the amplitude builds very high. A driver slightly out of step soon ends up working against the motion. The peak is tall and narrow: the system is choosy.</p>
+      <p>A heavily damped system loses each push within a swing or two, so nothing builds up and being exactly in step matters much less. The peak is low and wide. Wide does not mean other frequencies work better: at every frequency the amplitude is smaller than with light damping. It means the natural frequency stands out less.</p>
+    </div>
+    <div class="card">
+      <h3>Checkpoint</h3>
+      <p>Both curves are for the same system and the same driver.</p>
+      <canvas id="cpFig" style="height:230px;margin-top:8px" role="img" aria-label="Two resonance curves, A tall and narrow, B low and wide"></canvas>
+      <div class="q"><div class="stem">1. Which curve is for the system with more damping?</div><div class="opts cols2" id="cpQ1"></div></div>
+      <div class="q"><div class="stem">2. For the curve with more damping, the peak is at a driving frequency…</div><div class="opts" id="cpQ2"></div></div>
+      <div class="we-btns"><button class="btn pri" id="cpCheck" disabled>Check</button></div>
+      <div class="fb" id="cpFb"></div>
+    </div>
+  </div></div>
+</section>
+
+<!-- 8 -->
+<section class="step" id="s-example" data-title="Worked example">
+  <div class="step-b"><div class="card">
+    <h3>Worked example: a damped, driven pendulum</h3>
+    <p>Write your own answer to each part first. The pendulum below is the one in the question: use it to test your ideas. Then open the solution one step at a time. Each part comes with a picture.</p>
+    <div class="simrow stk">
+      <div class="pane" style="flex:0 0 32%"><canvas id="wePend" style="height:310px" role="img" aria-label="A pendulum whose support is moved from side to side by a driver"></canvas></div>
+      <div class="pane"><canvas id="weGraph" style="height:310px" role="img" aria-label="Displacement of the driver and of the pendulum bob against time"></canvas></div>
+    </div>
+    <div class="ctl">
+      <div class="grp" style="max-width:380px"><label>Driving frequency: <span class="val" id="weFVal"></span></label><input type="range" id="weF" min="0.10" max="1.50" step="0.01" value="0.25" aria-label="Driving frequency in hertz"></div>
+      <div class="seg" id="weDamp" role="group" aria-label="Damping"><button type="button" data-g="0">No damping</button><button type="button" data-g="0.4" class="on">Light damping</button><button type="button" data-g="0.9">More damping</button></div>
+      <button class="btn" id="weDrv" type="button">Switch the driver off</button>
+      <button class="btn" id="weRel" type="button">Pull aside and let go</button>
+    </div>
+    <div class="read" id="weRead"></div>
+    <p class="we-ctx" style="margin-top:18px">A simple pendulum swings in air. Its oscillations are damped.</p>
+    <div id="weParts"></div>
+    <p class="small" style="margin-top:14px">Question adapted from Oxford Resources for IB DP Physics: Course Book (2023), worked example 9, p. 455. Wording and solution steps rewritten.</p>
+  </div></div>
+</section>
+
+<!-- 9 -->
+<section class="step" id="s-quake" data-title="Real-world applications" data-sim="1">
+  <div class="step-b">
+  <div class="card">
+    <h3>Buildings on a shaking table</h3>
+    <p>Engineers test model buildings on a table that shakes from side to side, like the ground in an earthquake. Every building has its own natural frequency. A rough rule: the taller the building, the lower its natural frequency, with a period of about 0.1 s for each storey.</p>
+    <div class="simrow stk">
+      <div class="pane" style="flex:0 0 60%"><canvas id="qkScene" style="height:370px" role="img" aria-label="Four buildings of different heights on a shaking table"></canvas></div>
+      <div class="pane"><canvas id="qkChart" style="height:370px" role="img" aria-label="How far the top of each building sways compared with the table"></canvas></div>
+    </div>
+    <div class="ctl">
+      <div class="grp" style="max-width:460px"><label>Shaking frequency: <span class="val" id="qkFVal"></span></label><input type="range" id="qkF" min="0.15" max="2.50" step="0.01" value="1.50" aria-label="Shaking frequency in hertz"></div>
+      <div><label id="qkTmdLab" style="font-weight:600"><input type="checkbox" id="qkTmd" style="width:18px;height:18px;vertical-align:-3px;accent-color:#005B62"> Fit a tuned mass damper to the 40-storey tower</label><div class="small" id="qkTmdHint" hidden>You can fit it once the second task is done.</div></div>
+    </div>
+    <div class="read" id="qkRead"></div>
+    <ul class="tasks" id="qkTasks">
+      <li data-t="a">Find the shaking frequency that makes the 10-storey building sway the most.</li>
+      <li data-t="b">Now find the frequency that makes the 40-storey tower sway the most. Give it time: a tall tower builds up slowly.</li>
+      <li data-t="c">Keep the table at that frequency and fit the tuned mass damper to the tower.</li>
+    </ul>
+    <div class="q" id="qkQ" hidden><div class="stem">An earthquake shakes the ground mainly at about 0.5 Hz. Which of these buildings is most at risk?</div><div class="opts cols4" id="qkQOpts"></div><div class="fb" id="qkQFb"></div></div>
+    <div class="note" id="qkDone" hidden><b>Each building answers to its own frequency.</b> Shaking does the most harm to the buildings whose natural frequency it matches, tall or short. A tuned mass damper is a second oscillator with the same natural frequency as the tower. The tower's sway drives it, so it swings strongly, out of step with the tower, and its own dampers turn that energy into thermal energy.</div>
+  </div>
+  <div class="card art" style="margin-top:16px">
+    <div class="kick">Engineering with resonance</div>
+    <h3>A 660-tonne pendulum at the top of a tower</h3>
+    <div class="rd-grid">
+      <div>
+        <p>Taipei 101, in Taiwan, is 508 m tall. Taiwan has frequent earthquakes and typhoons, and any structure sways when wind or ground movement pushes on it <span class="cite">(Guinness World Records, n.d.)</span>. For a very tall tower the danger is a push that keeps arriving near the tower's own natural frequency.</p>
+        <p>Near the top of the tower hangs a ball with a mass of 660 tonnes: the largest tuned mass damper in the world. It hangs between the 87th and 92nd floors <span class="cite">(Guinness World Records, n.d.)</span>. “Tuned” means that it is built to swing at the same natural frequency as the tower.</p>
+        <p>When the tower starts to sway, the tower drives the ball at the ball's natural frequency, so the ball swings strongly, but out of step with the tower. As it swings it pulls back on the tower, and dampers attached to the ball turn the energy of the motion into thermal energy. The sway of the tower stays small. In August 2015, during Typhoon Soudelor, the ball swung 1 m, the furthest on record <span class="cite">(Guinness World Records, n.d.)</span>.</p>
+      </div>
+      <div class="fig" style="margin-top:0"><canvas id="qkTower" style="height:330px" role="img" aria-label="A tall tower swaying, with a heavy ball hanging near the top that swings out of step with it"></canvas><div class="cap">Sway exaggerated. Watch the ball: it is always a quarter of a swing behind the tower.</div></div>
+    </div>
+    <div class="refs"><h4>Reference</h4>
+      <p>Guinness World Records. (n.d.). <i>Largest tuned mass damper</i>. Retrieved December 9, 2026, from https://www.guinnessworldrecords.com/world-records/774616-largest-tuned-mass-damper</p>
+    </div>
+  </div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="step" id="s-uses" data-title="Useful and harmful">
+  <div class="step-b"><div class="grid2">
+    <div class="card art">
+      <div class="kick">Useful resonance</div>
+      <h3>Seeing inside the body</h3>
+      <div class="fig">
+        <canvas id="usMri" style="height:200px" role="img" aria-label="Protons in a magnetic field hit by radio waves of adjustable frequency"></canvas>
+        <div class="ctl">
+          <div class="grp" style="min-width:200px"><label>Radio frequency: <span class="val" id="usMriVal"></span></label><input type="range" id="usMriF" min="58" max="70" step="0.1" value="60.5" aria-label="Radio frequency in megahertz"></div>
+        </div>
+      </div>
+      <p>About two thirds of your body is water, so it is full of hydrogen nuclei: single protons. In a strong magnetic field each proton wobbles like a spinning top, at a frequency set by the strength of the field: about 42.6 MHz for every tesla, so 63.9 MHz in a 1.5 T hospital scanner. That is the protons' natural frequency.</p>
+      <p>The scanner sends in a short pulse of radio waves. If the radio frequency matches the protons' natural frequency, they absorb energy strongly. That is resonance: at any other frequency almost nothing happens. When the pulse ends, the protons give the energy back as a faint radio signal, and the scanner records it.</p>
+      <p>Felix Bloch and Edward Purcell first detected this resonance in 1946. In 1973 Paul Lauterbur showed how to make a picture with it. He made the magnetic field slightly stronger on one side than the other, so that each position had its own resonant frequency <span class="cite">(Lauterbur, 1973)</span>. Peter Mansfield made the method fast enough for hospitals, and the two shared the 2003 Nobel Prize in Physiology or Medicine <span class="cite">(Nobel Assembly at Karolinska Institutet, 2003)</span>. Unlike an X-ray, a magnetic resonance scan uses no ionising radiation.</p>
+      <div class="refs"><h4>References</h4>
+        <p>Lauterbur, P. C. (1973). Image formation by induced local interactions: Examples employing nuclear magnetic resonance. <i>Nature, 242</i>(5394), 190–191. https://doi.org/10.1038/242190a0</p>
+        <p>Nobel Assembly at Karolinska Institutet. (2003, October 6). <i>The Nobel Prize in Physiology or Medicine 2003</i> [Press release]. https://www.nobelprize.org/prizes/medicine/2003/press-release/</p>
+      </div>
+    </div>
+    <div class="card art">
+      <div class="kick">Harmful resonance</div>
+      <h3>The bridge that swayed</h3>
+      <div class="fig">
+        <canvas id="usBridge" style="height:200px" role="img" aria-label="The bridge deck seen from above, swaying sideways as people cross"></canvas>
+        <div class="ctl">
+          <div class="grp" style="min-width:200px"><label>People on the bridge: <span class="val" id="usNVal"></span></label><input type="range" id="usN" min="0" max="2000" step="20" value="80" aria-label="Number of people on the bridge"></div>
+          <label style="font-weight:600;font-size:14.5px"><input type="checkbox" id="usDamp" style="width:18px;height:18px;vertical-align:-3px;accent-color:#005B62"> Dampers fitted</label>
+        </div>
+      </div>
+      <p>The Millennium Bridge, a footbridge over the Thames in London, opened on 10 June 2000. An estimated 80,000 people crossed on the first day, with as many as 2,000 on it at once <span class="cite">(Gold, 2005)</span>. The deck began to sway from side to side, and the bridge was closed within days <span class="cite">(London Museum, n.d.)</span>.</p>
+      <p>The cause was resonance. Each step pushes the deck slightly sideways, first one way and then the other, so the sideways force from a walker repeats about once a second. The deck's natural frequencies for sideways motion were between 0.5 Hz and 1.0 Hz <span class="cite">(Dallard et al., 2001)</span>: close enough to respond. Once the deck moved, people planted their feet wider and fell into step with it to keep their balance, which pushed it harder still. Later modelling put the number of walkers needed to start this as low as 160 <span class="cite">(Gold, 2005)</span>.</p>
+      <p>The cure was more damping. Engineers fitted 91 dampers <span class="cite">(Gold, 2005)</span>. Many are pistons moving through fluid, like the shock absorber you used earlier. Together they raised the bridge's damping to more than 20% of critical <span class="cite">(Dallard et al., 2001)</span>, and the bridge reopened in February 2002 <span class="cite">(London Museum, n.d.)</span>.</p>
+      <div class="refs"><h4>References</h4>
+        <p>Dallard, P., Fitzpatrick, A. J., Flint, A., Le Bourva, S., Low, A., Ridsdill Smith, R. M., &amp; Willford, M. (2001). The London Millennium Footbridge. <i>The Structural Engineer, 79</i>(22), 17–33.</p>
+        <p>Gold, L. (2005, November 2). Cornell expert in group behavior shows why London's Millennium pedestrian bridge was not built for people. <i>Cornell Chronicle</i>. https://news.cornell.edu/node/281741</p>
+        <p>London Museum. (n.d.). <i>London's Millennium Bridge</i>. Retrieved December 8, 2026, from https://www.londonmuseum.org.uk/collections/london-stories/london-millennium-bridge/</p>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- 11 -->
+<section class="step" id="s-exit" data-title="Exit ticket">
+  <div class="step-b"><div class="card">
+    <h3>Exit ticket</h3>
+    <p>Fourteen questions: two for each of the first four “I can” statements, then six on the real-world examples. Nothing is sent anywhere: this is for you to see what you have and what to go over.</p>
+    <div id="xtQs"></div>
+    <div id="xtOut" hidden></div>
+    <div class="we-btns" style="margin-top:16px"><button class="btn pri big" id="xtCheck" disabled>Mark my answers</button><button class="btn" id="xtRetry" hidden>Try again</button></div>
+  </div></div>
+</section>
+
+<div class="foot"><span>C4·4 Resonance and damping · pilot page · your progress is kept on this device only</span><button id="resetAll">Start again from the beginning</button></div>
+</main>
+<script>
+'use strict';
+/* C4.4 Resonance and damping: standalone pilot page. Everything runs in the browser; nothing is sent anywhere. */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const KEY = 'c44-pilot-v1';
+const OPEN_ALL = new URLSearchParams(location.search).has('open');
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TAU = Math.PI * 2;
+const FONT = 'Inter,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+const INK = '#18272B', MUT = '#586A6F', TEAL = '#005B62';
+
+let S = { done: {}, t: {}, pred: {}, flags: {}, exit: null };
+if (!OPEN_ALL) { try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.done) S = Object.assign(S, j); } catch (e) { /* private mode */ } }
+function save() { if (OPEN_ALL) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
+
+/* ---------- steps: one section at a time ---------- */
+const steps = $$('section.step').map((el, i) => ({ el, id: el.id, title: el.dataset.title, i, sim: !!el.dataset.sim }));
+const ready = {}, inits = {}, inited = {};
+function gate(id) { ready[id] = !!S.flags[id]; }
+function pass(id) { if (!S.flags[id]) { S.flags[id] = 1; save(); } if (ready[id] !== true) { ready[id] = true; renderMove(); } }
+function curIndex() { for (const s of steps) if (!S.done[s.id]) return s.i; return steps.length; }
+
+steps.forEach(s => {
+  const h = document.createElement('h2'); h.className = 'step-h'; h.tabIndex = -1;
+  h.innerHTML = `<span class="num">${s.i + 1}</span><span class="nm">${s.title}</span><span class="st"></span>`;
+  s.el.prepend(h); s.h = h; s.stEl = h.querySelector('.st');
+  if (s.i < steps.length - 1) {
+    const mv = document.createElement('label'); mv.className = 'movebox';
+    mv.innerHTML = '<input type="checkbox"><span></span>';
+    s.el.appendChild(mv); s.mv = mv;
+    mv.querySelector('input').addEventListener('change', e => {
+      if (!e.target.checked || S.done[s.id]) return;
+      S.done[s.id] = Date.now(); save(); render();
+      const nx = steps[s.i + 1];
+      if (nx) { nx.h.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); nx.h.focus({ preventScroll: true }); }
+    });
+  }
+});
+
+function renderMove() {
+  steps.forEach(s => {
+    if (!s.mv) return;
+    if (OPEN_ALL) { s.mv.hidden = true; return; }
+    const inp = s.mv.querySelector('input'), txt = s.mv.querySelector('span');
+    const done = !!S.done[s.id], ok = ready[s.id] !== false;
+    inp.checked = done; inp.disabled = done || !ok;
+    s.mv.classList.toggle('ticked', done); s.mv.classList.toggle('wait', !done && !ok);
+    txt.textContent = done ? 'Completed' : ok
+      ? (s.i === steps.length - 2 ? "I've completed this section. Move on to the exit ticket." : "I've completed this section. Move on to the next one.")
+      : (s.waitText || 'Finish the tasks above to open the next section.');
+  });
+}
+
+function render() {
+  const ci = curIndex();
+  steps.forEach(s => {
+    const state = OPEN_ALL ? 'open' : (S.done[s.id] ? 'done' : (s.i === ci ? 'current' : 'upcoming'));
+    s.state = state;
+    ['done', 'current', 'upcoming'].forEach(c => s.el.classList.toggle(c, state === c));
+    s.stEl.textContent = state === 'done' ? 'Completed' : state === 'current' ? 'You are here' : state === 'upcoming' ? 'Opens when the section before it is done' : '';
+    if (state !== 'upcoming' && !inited[s.id]) { inited[s.id] = true; if (inits[s.id]) inits[s.id](); }
+  });
+  const trk = $('#trk'); trk.innerHTML = '';
+  steps.forEach(s => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = s.i + 1; b.title = s.title;
+    b.setAttribute('aria-label', `Section ${s.i + 1}: ${s.title}`);
+    if (s.state === 'done' || s.state === 'open') b.className = 'done'; else if (s.state === 'current') b.className = 'cur';
+    if (s.state !== 'upcoming') b.onclick = () => s.h.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); else b.disabled = true;
+    trk.appendChild(b);
+  });
+  $('#trkTxt').textContent = OPEN_ALL ? 'Teacher view' : (ci >= steps.length - 1 ? 'Last section: exit ticket' : `Section ${ci + 1} of ${steps.length}`);
+  renderMove();
+}
+
+/* time on each section (kept on this device, shown at the end) */
+setInterval(() => {
+  if (document.hidden || OPEN_ALL) return;
+  const ci = curIndex(); if (ci >= steps.length) return;
+  const s = steps[ci]; S.t[s.id] = (S.t[s.id] || 0) + 1;
+  // safety valve: a simulation section never traps anyone for more than four minutes
+  if (s.sim && ready[s.id] === false && S.t[s.id] >= 240) pass(s.id);
+  if (S.t[s.id] % 10 === 0) save();
+}, 1000);
+
+/* ---------- canvas helpers ---------- */
+function fit(cv, draw) {
+  const ctx = cv.getContext('2d'); const o = { cv, ctx, w: 0, h: 0 };
+  function rs() {
+    const r = cv.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return;
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
+    ctx.setTransform(d, 0, 0, d, 0, 0); o.w = r.width; o.h = r.height; if (draw) draw(o);
+  }
+  o.redraw = rs;
+  if (window.ResizeObserver) new ResizeObserver(rs).observe(cv); else addEventListener('resize', rs);
+  rs(); return o;
+}
+const loops = [];
+function addLoop(el, fn) {
+  const o = { fn, vis: true, last: 0 };
+  if (window.IntersectionObserver) { o.vis = false; new IntersectionObserver(es => { o.vis = es[es.length - 1].isIntersecting; }, { rootMargin: '80px' }).observe(el); }
+  loops.push(o);
+}
+function frame(ts) {
+  for (const o of loops) {
+    if (o.vis && !document.hidden) { const dt = o.last ? Math.min(0.05, (ts - o.last) / 1000) : 0.016; o.last = ts; o.fn(dt); } else o.last = 0;
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+function plot(c, box, o) {
+  const ctx = c.ctx;
+  const X = v => box.l + (v - o.x0) / (o.x1 - o.x0) * (box.r - box.l);
+  const Y = v => box.b - (v - o.y0) / (o.y1 - o.y0) * (box.b - box.t);
+  ctx.save(); ctx.lineWidth = 1; ctx.font = `12px ${FONT}`; ctx.fillStyle = MUT; ctx.strokeStyle = '#E3E9EA';
+  (o.xt || []).forEach(v => { ctx.beginPath(); ctx.moveTo(X(v), box.t); ctx.lineTo(X(v), box.b); ctx.stroke(); if (o.xnum !== false) { ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(o.xfmt ? o.xfmt(v) : v, X(v), box.b + 5); } });
+  (o.yt || []).forEach(v => { ctx.beginPath(); ctx.moveTo(box.l, Y(v)); ctx.lineTo(box.r, Y(v)); ctx.stroke(); if (o.ynum !== false) { ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(o.yfmt ? o.yfmt(v) : v, box.l - 6, Y(v)); } });
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(box.l, box.t); ctx.lineTo(box.l, box.b);
+  if (!(o.zero && o.y0 < 0)) ctx.lineTo(box.r, box.b); ctx.stroke();
+  if (o.zero && o.y0 < 0) { ctx.beginPath(); ctx.moveTo(box.l, Y(0)); ctx.lineTo(box.r, Y(0)); ctx.stroke(); }
+  ctx.fillStyle = INK; ctx.font = `600 13px ${FONT}`;
+  if (o.xl) { ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillText(o.xl, (box.l + box.r) / 2, box.b + (o.xlOff || 36)); }
+  if (o.yl) { ctx.save(); ctx.translate(box.l - (o.ylOff || 38), (box.t + box.b) / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillText(o.yl, 0, 0); ctx.restore(); }
+  ctx.restore();
+  return { X, Y };
+}
+function clipBox(ctx, box) { ctx.save(); ctx.beginPath(); ctx.rect(box.l, box.t - 1, box.r - box.l, box.b - box.t + 2); ctx.clip(); }
+function curve(ctx, n, fx, fy, color, width, dash) {
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width || 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; if (dash) ctx.setLineDash(dash);
+  ctx.beginPath(); for (let i = 0; i < n; i++) { const x = fx(i), y = fy(i); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); ctx.restore();
+}
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function spring(ctx, x, y1, y2, halfW, coils, color, lw) {
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw || 3; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x, y1);
+  const n = coils * 2, seg = (y2 - y1) / (n + 1); ctx.lineTo(x, y1 + seg * 0.5);
+  for (let i = 0; i < n; i++) ctx.lineTo(x + (i % 2 ? -halfW : halfW), y1 + seg * (i + 1));
+  ctx.lineTo(x, y2 - seg * 0.5); ctx.lineTo(x, y2); ctx.stroke(); ctx.restore();
+}
+
+/* ---------- physics shared by several sections ---------- */
+// damping ratio for each "oil thickness" setting: oil 7 is critical damping
+function zetaOfOil(d) { return d <= 0 ? 0 : Math.pow(d / 7, 1.6); }
+// displacement of a system released from rest at x0, as a fraction of x0. wt = (natural angular frequency) x time
+function freeResp(z, wt) {
+  if (z < 1e-9) return Math.cos(wt);
+  if (z < 0.999) { const s = Math.sqrt(1 - z * z); return Math.exp(-z * wt) * (Math.cos(s * wt) + z / s * Math.sin(s * wt)); }
+  if (z < 1.001) return Math.exp(-wt) * (1 + wt);
+  const s = Math.sqrt(z * z - 1), r1 = -(z - s), r2 = -(z + s); return (r2 * Math.exp(r1 * wt) - r1 * Math.exp(r2 * wt)) / (r2 - r1);
+}
+function freeVel(z, wt) { // velocity as a fraction of x0 * w0
+  if (z < 1e-9) return -Math.sin(wt);
+  if (z < 0.999) { const s = Math.sqrt(1 - z * z); return -Math.exp(-z * wt) * Math.sin(s * wt) / s; }
+  if (z < 1.001) return -wt * Math.exp(-wt);
+  const s = Math.sqrt(z * z - 1), r1 = -(z - s), r2 = -(z + s); return r1 * r2 * (Math.exp(r1 * wt) - Math.exp(r2 * wt)) / (r2 - r1);
+}
+// steady amplitude of a driven system, as a multiple of the driver's amplitude. r = driving / natural frequency
+function driven(r, z) { return 1 / Math.sqrt((1 - r * r) * (1 - r * r) + 4 * z * z * r * r); }
+
+const C_NONE = [111, 128, 134], C_LIGHT = [217, 134, 10], C_CRIT = [18, 135, 111], C_HEAVY = [91, 63, 158];
+function mix(a, b, t) { return a.map((v, i) => Math.round(v + (b[i] - v) * t)); }
+function dampRGB(z) {
+  if (z <= 0) return C_NONE; if (z < 0.12) return mix(C_NONE, C_LIGHT, z / 0.12);
+  if (z < 1) return mix(C_LIGHT, C_CRIT, Math.pow((z - 0.12) / 0.88, 0.8));
+  if (z < 2.4) return mix(C_CRIT, C_HEAVY, (z - 1) / 1.4); return C_HEAVY;
+}
+function dampCol(z, a) { const c = dampRGB(z); return a == null ? `rgb(${c})` : `rgba(${c},${a})`; }
+
+/* ---------- small UI helpers ---------- */
+function mc(box, options, onPick) {
+  box.innerHTML = ''; let val = null, locked = false;
+  const btns = options.map((o, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'opt' + (o.draw ? ' g' : ''); b.dataset.v = o.v;
+    b.innerHTML = `<span style="display:flex;gap:10px;align-items:flex-start"><span class="k">${'ABCDEFGH'[i]}</span><span>${o.t || ''}</span></span>`;
+    if (o.draw) { const cv = document.createElement('canvas'); cv.style.height = (o.h || 110) + 'px'; b.appendChild(cv); requestAnimationFrame(() => fit(cv, o.draw)); }
+    b.onclick = () => { if (locked) return; val = o.v; btns.forEach(x => x.classList.remove('sel', 'wrong', 'right')); b.classList.add('sel'); if (onPick) onPick(val); };
+    box.appendChild(b); return b;
+  });
+  return {
+    get value() { return val; },
+    lock(v) { locked = v; },
+    mark(correct) { btns.forEach((b, i) => { b.classList.remove('sel', 'wrong', 'right'); if (options[i].v === val) b.classList.add(val === correct ? 'right' : 'wrong'); }); return val === correct; },
+    show(correct) { btns.forEach((b, i) => { if (options[i].v === correct) b.classList.add('right'); }); }
+  };
+}
+const NUDGE_AFTER = +(new URLSearchParams(location.search).get('nudge') || 60); // seconds; ?nudge=5 is for testing
+function taskList(sel, key) {
+  const ul = $(sel);
+  $$('li', ul).forEach(li => { li.innerHTML = '<span>' + li.innerHTML + '</span>'; if (S.flags[key + '.' + li.dataset.t]) li.classList.add('ok'); });
+  // if a minute goes by on the current section without a new tick, the next unticked task starts to glow
+  let idle = 0; const clearNudge = () => $$('li.nudge', ul).forEach(li => li.classList.remove('nudge'));
+  if (!OPEN_ALL) setInterval(() => {
+    const st = ul.closest('.step'); if (document.hidden || ul.offsetParent === null || !st || !st.classList.contains('current')) return;
+    const next = $$('li', ul).find(li => !li.classList.contains('ok')); if (!next) { clearNudge(); return; }
+    if (++idle >= NUDGE_AFTER && !next.classList.contains('nudge')) { clearNudge(); next.classList.add('nudge'); }
+  }, 1000);
+  return {
+    ok(t) { const li = ul.querySelector(`[data-t="${t}"]`); if (li && !li.classList.contains('ok')) { li.classList.add('ok'); idle = 0; clearNudge(); S.flags[key + '.' + t] = 1; save(); return true; } return false; },
+    has(t) { const li = ul.querySelector(`[data-t="${t}"]`); return !!li && li.classList.contains('ok'); },
+    all() { return $$('li', ul).every(li => li.classList.contains('ok')); }
+  };
+}
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } return a; }
+function fmt(v, d) { return v.toFixed(d); }
+/* ---------- 2. Push the swing ---------- */
+gate('s-swing');
+inits['s-swing'] = function () {
+  const id = 's-swing';
+  const T0 = 2.5, W0 = TAU / T0, F0 = 1 / T0, G = 0.06, C2 = 0.12, AP = 1.3, PT = 0.5; // period s, damping (steady 1/s, and air drag), push accel rad/s2, push length s
+  const predText = { fast: 'as often as you can', match: 'once per swing, in time with it', any: 'it does not matter when' };
+  const pm = mc($('#swPredOpts'), [
+    { t: 'As often as I can: more pushes means more energy', v: 'fast' },
+    { t: 'Once per swing, in time with it', v: 'match' },
+    { t: 'It does not matter when, as long as I keep pushing', v: 'any' }], () => { $('#swPredGo').disabled = false; });
+  $('#swPredGo').onclick = () => { S.pred.sw = pm.value; save(); showSim(); };
+  function paintSwing(c, m) { // m: {th, pushing, amp, best, labels}
+      const { ctx, w, h } = c; if (!w) return; ctx.clearRect(0, 0, w, h);
+      const gy = h - 30, py = 40, R = Math.min(gy - py - 62, w * 0.5), px = Math.max(w * 0.6, R * 0.66 + 62);
+      ctx.strokeStyle = '#B9C4C6'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(8, gy); ctx.lineTo(w - 8, gy); ctx.stroke();
+      // frame
+      ctx.strokeStyle = '#7C8B8F'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(px - 74, gy); ctx.lineTo(px, py); ctx.lineTo(px + 74, gy); ctx.stroke();
+      // amplitude guides
+      ctx.setLineDash([4, 5]); ctx.lineWidth = 1.2; ctx.strokeStyle = '#9AA9AD';
+      const a = m.amp * Math.PI / 180;
+      [a, -a].forEach(q => { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + R * Math.sin(q), py + R * Math.cos(q)); ctx.stroke(); });
+      ctx.setLineDash([]);
+      // pusher (stands behind the swing, on the left)
+      const pushing = m.pushing, hx = px - R * Math.sin(0.72) - 34;
+      ctx.strokeStyle = INK; ctx.fillStyle = INK; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(hx, gy - 106, 11, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(hx, gy - 94); ctx.lineTo(hx + 4, gy - 48); ctx.lineTo(hx - 8, gy); ctx.moveTo(hx + 4, gy - 48); ctx.lineTo(hx + 14, gy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(hx + 1, gy - 84); ctx.lineTo(hx + (pushing ? 34 : 20), gy - (pushing ? 76 : 62)); ctx.stroke();
+      // swing and rider
+      ctx.save(); ctx.translate(px, py); ctx.rotate(-m.th);
+      ctx.strokeStyle = '#586A6F'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-13, R); ctx.moveTo(9, 0); ctx.lineTo(13, R); ctx.stroke();
+      ctx.fillStyle = TEAL; rr(ctx, -20, R - 2, 40, 8, 3); ctx.fill();
+      ctx.strokeStyle = '#0B7C85'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, R - 6); ctx.lineTo(-3, R - 44); ctx.stroke();           // body
+      ctx.beginPath(); ctx.moveTo(0, R - 4); ctx.lineTo(18, R + 4); ctx.lineTo(22, R + 30); ctx.stroke(); // leg
+      ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-3, R - 36); ctx.lineTo(10, R - 30); ctx.stroke(); // arm
+      ctx.fillStyle = '#0B7C85'; ctx.beginPath(); ctx.arc(-4, R - 56, 10, 0, TAU); ctx.fill();
+      if (pushing) { // force arrow on the seat
+        ctx.strokeStyle = '#D9860A'; ctx.fillStyle = '#D9860A'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(-64, R - 26); ctx.lineTo(-24, R - 26); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-16, R - 26); ctx.lineTo(-27, R - 33); ctx.lineTo(-27, R - 19); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      if (!m.labels) return;
+      ctx.fillStyle = INK; ctx.font = `700 15px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText(`amplitude ${fmt(m.amp, 0)}°`, 12, 10);
+      ctx.fillStyle = MUT; ctx.font = `13px ${FONT}`; ctx.fillText(`highest so far ${fmt(m.best, 0)}°`, 12, 30);
+    }
+  let started = false;
+  function showSim() { $('#swPredict').hidden = true; $('#swSim').hidden = false; if (!started) { started = true; start(); } }
+  if (S.pred.sw || OPEN_ALL) showSim();
+  else mini($('#swPreview'), (c, tt) => { // a moving picture of the set-up, beside the prediction: one push, then the swing dies down
+    const u = tt % 9; paintSwing(c, { th: 0.25 * Math.exp(-0.16 * u) * Math.sin(W0 * u), pushing: u < 0.5, amp: 0, best: 0, labels: false });
+  });
+
+  function start() {
+    const tk = taskList('#swTasks', 'sw');
+    let th = 0, om = 0, t = 0, pushUntil = -1, lastPush = -9, prevOm = 0;
+    let pushes = [], hist = [], amp = 0, best = 0, pushesAt30 = -1, nPush = 0; // nPush counts every push and is never trimmed
+    let auto = false, autoF = 0.80, autoNext = 0, hold80 = S.flags['sw.c80'] ? 9 : 0, hold40 = 0, readT = 0;
+
+    function push() { if (t - lastPush < 0.15) return; lastPush = t; pushUntil = t + PT; nPush++; pushes.push(t); if (pushes.length > 60) pushes.shift(); }
+    $('#swPush').onclick = () => { if (auto) { auto = false; $('#swAuto').checked = false; } push(); };
+    $('#swPush').addEventListener('keydown', e => { if (e.code === 'Space') e.preventDefault(); });
+    addEventListener('keydown', e => {
+      if (e.code !== 'Space' || e.repeat) return; const el = document.activeElement;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || (el.tagName === 'BUTTON' && el.id !== 'swPush'))) return;
+      const r = $('#swScene').getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+      e.preventDefault(); $('#swPush').click();
+    });
+    $('#swReset').onclick = () => { th = 0; om = 0; amp = 0; pushes = []; hist = []; pushUntil = -1; auto = false; $('#swAuto').checked = false; pushesAt30 = -1; };
+    $('#swAuto').onchange = e => { auto = e.target.checked; autoNext = t + 0.2; };
+    $('#swAutoF').oninput = e => { autoF = +e.target.value; $('#swAutoVal').textContent = fmt(autoF, 2) + ' Hz'; };
+
+    function onTurn() {
+      amp = Math.abs(th) * 180 / Math.PI; best = Math.max(best, amp);
+      if (amp >= 30) { if (tk.ok('a')) checkAll(); if (pushesAt30 < 0) pushesAt30 = nPush; }
+      if (tk.has('a') && pushesAt30 >= 0 && amp < 10 && nPush - pushesAt30 >= 2) { if (tk.ok('b')) checkAll(); }
+    }
+    function step(dt) {
+      const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
+      for (let i = 0; i < n; i++) {
+        if (auto && t >= autoNext) { push(); autoNext += 1 / autoF; if (autoNext < t) autoNext = t + 1 / autoF; }
+        const a = -W0 * W0 * th - G * om - C2 * Math.abs(om) * om + (t < pushUntil ? AP : 0);
+        om += a * h; th += om * h; t += h;
+        if ((prevOm > 0 && om <= 0) || (prevOm < 0 && om >= 0)) onTurn();
+        prevOm = om;
+      }
+      if (Math.abs(th) > 1.25) { th = Math.sign(th) * 1.25; om = 0; }
+      hist.push([t, th]); while (hist.length && hist[0][0] < t - 26) hist.shift();
+      if (auto) {
+        if (Math.abs(autoF - 0.80) < 0.021) { hold80 += dt; if (hold80 > 6 && !S.flags['sw.c80']) { S.flags['sw.c80'] = 1; save(); } }
+        if (hold80 > 6 && Math.abs(autoF - 0.40) < 0.021) { hold40 += dt; if (hold40 > 8 && tk.ok('c')) checkAll(); }
+      }
+    }
+    function pushFreq() {
+      if (auto) return autoF;
+      const n = pushes.length; if (n < 3) return null;
+      const k = Math.min(4, n - 1); const mean = (pushes[n - 1] - pushes[n - 1 - k]) / k;
+      if (t - pushes[n - 1] > 2.5 * mean) return null;
+      return 1 / mean;
+    }
+    function checkAll() {
+      if (tk.all() && !S.flags[id]) $('#swQ').hidden = false;
+    }
+    const qm = mc($('#swQOpts'), [
+      { t: "much higher than the swing's natural frequency", v: 'hi' },
+      { t: "equal to the swing's natural frequency", v: 'eq' },
+      { t: 'any frequency: only the number of pushes mattered', v: 'any' }], v => {
+        const ok = qm.mark('eq'); const fb = $('#swQFb');
+        fb.className = 'fb ' + (ok ? 'ok' : 'no');
+        fb.textContent = ok ? 'Correct.' : 'Not that one. Compare the two frequencies under the graph at the moment the swing was highest.';
+        if (ok) { qm.lock(true); finish(); }
+      });
+    function finish() {
+      $('#swDone').hidden = false;
+      if (S.pred.sw) $('#swPredBack').textContent = `You predicted: ${predText[S.pred.sw]}.` + (S.pred.sw === 'match' ? ' That held up.' : ' Compare that with what you found.');
+      pass(id);
+    }
+    if (S.flags[id]) finish(); else checkAll();
+
+    /* drawing */
+    const sc = fit($('#swScene')), gr = fit($('#swGraph'));
+    function drawScene() { paintSwing(sc, { th, pushing: t < pushUntil, amp, best, labels: true }); }
+    function drawGraph() {
+      const { ctx, w, h } = gr; if (!w) return; ctx.clearRect(0, 0, w, h);
+      const box = { l: 52, t: 16, r: w - 14, b: h - 152 }, win = 24, t1 = Math.max(t, win), t0 = t1 - win;
+      const xt = []; for (let v = Math.ceil(t0 / 4) * 4; v <= t1; v += 4) xt.push(v);
+      const m = plot(gr, box, { x0: t0, x1: t1, y0: -56, y1: 56, xt, yt: [-40, -20, 0, 20, 40], zero: true, xl: 'time / s', yl: 'swing angle / °', xlOff: 34, yfmt: v => v });
+      clipBox(ctx, box);
+      ctx.strokeStyle = 'rgba(217,134,10,.55)'; ctx.fillStyle = '#D9860A'; ctx.lineWidth = 1.5;
+      pushes.forEach(p => { if (p < t0) return; const x = m.X(p); ctx.beginPath(); ctx.moveTo(x, box.t); ctx.lineTo(x, box.b); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x, box.b - 9); ctx.lineTo(x - 5, box.b); ctx.lineTo(x + 5, box.b); ctx.closePath(); ctx.fill(); });
+      if (hist.length > 1) curve(ctx, hist.length, i => m.X(hist[i][0]), i => m.Y(hist[i][1] * 180 / Math.PI), '#0B7C85', 2.4);
+      ctx.restore();
+      ctx.fillStyle = '#9A5D00'; ctx.font = `12px ${FONT}`; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText('▲ each mark is one push', box.r - 4, box.t + 3);
+      // frequency ruler
+      const ly = h - 56, fx = v => box.l + v / 1.0 * (box.r - box.l);
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(box.l, ly); ctx.lineTo(box.r, ly); ctx.stroke();
+      ctx.fillStyle = MUT; ctx.font = `11px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      for (let v = 0; v <= 1.001; v += 0.2) { ctx.beginPath(); ctx.moveTo(fx(v), ly - 4); ctx.lineTo(fx(v), ly + 4); ctx.stroke(); ctx.fillText(fmt(v, 1), fx(v), ly + 6); }
+      ctx.textAlign = 'right'; ctx.fillText('Hz', box.r + 12, ly - 16);
+      // swing marker (above the line)
+      ctx.fillStyle = '#0B7C85'; let x = fx(F0);
+      ctx.beginPath(); ctx.moveTo(x, ly - 3); ctx.lineTo(x - 7, ly - 15); ctx.lineTo(x + 7, ly - 15); ctx.closePath(); ctx.fill();
+      ctx.font = `700 13px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillText(`swing's natural frequency ${fmt(F0, 2)} Hz`, Math.min(Math.max(x, box.l + 110), box.r - 110), ly - 21);
+      // push marker (below the line)
+      const pf = pushFreq(); ctx.fillStyle = '#9A5D00'; ctx.textBaseline = 'top';
+      if (pf != null) {
+        x = fx(Math.min(pf, 1.0));
+        ctx.fillStyle = '#D9860A'; ctx.beginPath(); ctx.moveTo(x, ly + 20); ctx.lineTo(x - 7, ly + 32); ctx.lineTo(x + 7, ly + 32); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#9A5D00'; ctx.fillText(`pushing frequency ${fmt(pf, 2)} Hz${pf > 1 ? ' (off the scale)' : ''}`, Math.min(Math.max(x, box.l + 100), box.r - 100), ly + 35);
+      } else { ctx.font = `13px ${FONT}`; ctx.fillText('pushing frequency: push at least three times', (box.l + box.r) / 2, ly + 30); }
+    }
+    function readout() {
+      const pf = pushFreq();
+      $('#swRead').innerHTML = `<span>Swing's natural frequency: <b>${fmt(F0, 2)} Hz</b> (one swing every ${fmt(T0, 1)} s)</span>` +
+        `<span>Pushing frequency: <b>${pf == null ? '–' : fmt(pf, 2) + ' Hz'}</b>${pf == null ? '' : ` (one push every ${fmt(1 / pf, 1)} s)`}</span>`;
+    }
+    addLoop($('#swScene'), dt => { step(dt); drawScene(); drawGraph(); readT += dt; if (readT > 0.25) { readT = 0; readout(); } });
+    readout(); drawScene(); drawGraph();
+  }
+};
+/* ---------- 3. A bike hits a bump (free damped oscillation) ---------- */
+gate('s-shock');
+inits['s-shock'] = function () {
+  const id = 's-shock';
+  const X0 = 6, W0 = TAU * 1.0, TRUN = 6, LEAD = 0.75; // cm, rad/s (natural period 1.0 s), s shown on the graph, s before the bump arrives
+  let started = false;
+  function showSim() { $('#shPredict').hidden = true; $('#shPvFig').hidden = true; $('#shPv').classList.add('done'); $('#shSim').hidden = false; if (!started) { started = true; start(); } }
+  const pm = mc($('#shPredOpts'), [{ t: 'True', v: 'true' }, { t: 'False', v: 'false' }], () => { $('#shPredGo').disabled = false; });
+  $('#shPredGo').onclick = () => { S.pred.sh = pm.value; save(); showSim(); };
+  if (S.pred.sh || OPEN_ALL) showSim();
+  else { // a moving picture of the set-up, beside the text: the bike rides over a bump again and again, with a thin oil
+    const pv = { cur: { z: zetaOfOil(2) }, tt: -LEAD, oil: 2, simple: true, view: { road: 0, dots: [] } }; for (let i = 0; i < 12; i++) pv.view.dots.push([Math.random(), Math.random()]);
+    const pc = fit($('#shPreview')); addLoop($('#shPreview'), dt => { pv.tt += dt; if (pv.tt > 4.4) pv.tt = -LEAD; paintShock(pc, pv, dt); });
+  }
+
+  function analyse(z) { // how many times it goes past ride height, and when it is back within 2 mm for good
+    let cross = 0, settle = 0, sgn = 1, segMax = 0, first = true, over = 0;
+    for (let t = 0; t <= 14; t += 0.002) {
+      const x = X0 * freeResp(z, W0 * t); if (Math.abs(x) >= 0.2) settle = t + 0.002;
+      const s = x >= 0 ? 1 : -1;
+      if (s !== sgn) { if (!first && segMax >= 0.03) { cross++; if (cross === 1) over = segMax; } first = false; sgn = s; segMax = 0; }
+      if (!first) segMax = Math.max(segMax, Math.abs(x));
+    }
+    if (!first && segMax >= 0.03) { cross++; if (cross === 1) over = segMax; }
+    return { cross, settle, over };
+  }
+
+  function stateOf(cur, tt) { // compression x (cm), speed, energy fraction still in the bounce
+      if (!cur || tt < -0.14) return { x: 0, e: 0, v: 0 };
+      if (tt < 0) { const k = (tt + 0.14) / 0.14; return { x: X0 * k * k * (3 - 2 * k), e: k, v: 0, squash: true }; }
+      const xn = freeResp(cur.z, W0 * tt), vn = freeVel(cur.z, W0 * tt);
+      return { x: X0 * xn, v: vn, e: Math.min(1, xn * xn + vn * vn) };
+    }
+  function paintShock(cv, m, dt) { // m: {cur, tt, oil, view: {road, dots}, simple}
+      const { ctx, w, h } = cv; if (!w) return; ctx.clearRect(0, 0, w, h);
+      const cur = m.cur, tt = m.tt, dots = m.view.dots, st = stateOf(cur, tt), z = cur ? cur.z : zetaOfOil(m.oil), col = dampRGB(z);
+      const gy = h - 44, bw = Math.min(w * 0.36, 230), sx = bw / 230;
+      // road, scrolling
+      m.view.road = (m.view.road + dt * 260) % 46; const road = m.view.road;
+      ctx.strokeStyle = '#9AA9AD'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(bw + 8, gy); ctx.stroke();
+      ctx.strokeStyle = '#C5D0D2'; ctx.lineWidth = 2; for (let x = -road; x < bw; x += 46) { ctx.beginPath(); ctx.moveTo(Math.max(0, x), gy + 10); ctx.lineTo(Math.max(0, Math.min(bw, x + 18)), gy + 10); ctx.stroke(); }
+      const bikeX = 34 * sx;
+      if (cur && tt < 1.2) { const bx = bikeX + 95 * sx - tt * 260; if (bx > -30 && bx < bw + 20) { ctx.fillStyle = '#7C8B8F'; ctx.beginPath(); ctx.ellipse(bx, gy, 22, 9, 0, Math.PI, 0); ctx.fill(); } }
+      // bike: wheels stay on the road, the body sits lower when the spring is squashed
+      const dy = st.x * 2.6 * sx, R = 27 * sx, rw = { x: bikeX + 30 * sx, y: gy - R }, fw = { x: bikeX + 160 * sx, y: gy - R };
+      const B = (x, y) => [bikeX + x * sx, gy - y * sx + dy];
+      const st0 = B(60, 76), sb = [rw.x + 14 * sx, rw.y - 4 * sx];
+      const cx = m.simple ? bw + (w - bw) * 0.55 : Math.max(bw + 62, Math.min(bw + (w - bw) * 0.36, w - 222)), top = m.simple ? 40 : 52, bot = h - 30;
+      // zoom lines from the bike's shock to the close-up (drawn first, so the bike sits on top of them)
+      ctx.strokeStyle = '#B9C4C6'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo((st0[0] + sb[0]) / 2, (st0[1] + sb[1]) / 2); ctx.lineTo(cx - 56, top + 10); ctx.moveTo((st0[0] + sb[0]) / 2, (st0[1] + sb[1]) / 2); ctx.lineTo(cx - 56, bot); ctx.stroke(); ctx.setLineDash([]);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      [rw, fw].forEach(p => { ctx.strokeStyle = INK; ctx.lineWidth = 6 * sx; ctx.beginPath(); ctx.arc(p.x, p.y, R - 3, 0, TAU); ctx.stroke(); ctx.fillStyle = '#9AA9AD'; ctx.beginPath(); ctx.arc(p.x, p.y, 5 * sx, 0, TAU); ctx.fill(); });
+      ctx.strokeStyle = '#586A6F'; ctx.lineWidth = 5 * sx;
+      ctx.beginPath(); ctx.moveTo(rw.x, rw.y); ctx.lineTo(...B(78, 40)); ctx.stroke();                         // swingarm
+      ctx.beginPath(); ctx.moveTo(fw.x, fw.y); ctx.lineTo(...B(138, 92)); ctx.stroke();                        // fork
+      ctx.strokeStyle = TEAL; ctx.lineWidth = 9 * sx;
+      ctx.beginPath(); ctx.moveTo(...B(52, 78)); ctx.lineTo(...B(96, 80)); ctx.lineTo(...B(136, 88)); ctx.stroke(); // seat and tank
+      ctx.strokeStyle = '#586A6F'; ctx.lineWidth = 5 * sx;
+      ctx.beginPath(); ctx.moveTo(...B(78, 40)); ctx.lineTo(...B(96, 76)); ctx.moveTo(...B(78, 40)); ctx.lineTo(...B(124, 52)); ctx.lineTo(...B(136, 84)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(...B(132, 96)); ctx.lineTo(...B(146, 100)); ctx.stroke();                     // bars
+      ctx.strokeStyle = '#D9860A'; ctx.lineWidth = 4 * sx; ctx.beginPath(); ctx.moveTo(st0[0], st0[1]); ctx.lineTo(sb[0], sb[1]); ctx.stroke(); // rear shock
+      // rider
+      ctx.strokeStyle = INK; ctx.lineWidth = 9 * sx; ctx.beginPath(); ctx.moveTo(...B(80, 88)); ctx.lineTo(...B(104, 124)); ctx.stroke();
+      ctx.lineWidth = 6 * sx; ctx.beginPath(); ctx.moveTo(...B(102, 118)); ctx.lineTo(...B(140, 100)); ctx.moveTo(...B(82, 86)); ctx.lineTo(...B(108, 66)); ctx.lineTo(...B(98, 44)); ctx.stroke();
+      ctx.fillStyle = INK; ctx.beginPath(); const hd = B(110, 138); ctx.arc(hd[0], hd[1], 11 * sx, 0, TAU); ctx.fill();
+      // close-up of the shock absorber
+      const c = st.x * 5.2, cylT = bot - 150, cylW = 54, pistY = cylT + 46 + c, topY = top + 12 + c;
+      ctx.fillStyle = MUT; ctx.font = `12px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillText(m.simple ? 'inside the shock absorber' : 'close-up of the shock absorber', m.simple ? cx : Math.min(cx + 24, w - 96), 16);
+      spring(ctx, cx, topY + 8, bot - 62, 44, 7, '#9AA9AD', 5);
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 2; rr(ctx, cx - cylW / 2, cylT, cylW, 150, 6); ctx.fill();
+      if (z > 0) { ctx.fillStyle = `rgba(${col},${0.35 + 0.5 * Math.min(1, z / 2.4)})`; rr(ctx, cx - cylW / 2, cylT, cylW, 150, 6); ctx.fill(); }
+      const heat = cur && tt >= 0 && z > 0 ? 1 - st.e : 0;
+      if (heat > 0.02) { // the oil warms up: a red glow around the tube, the oil keeps its own colour
+        ctx.save(); ctx.shadowColor = `rgba(214,62,32,${0.8 * heat})`; ctx.shadowBlur = 16; ctx.strokeStyle = `rgba(214,62,32,${0.7 * heat})`; ctx.lineWidth = 4;
+        rr(ctx, cx - cylW / 2 - 2, cylT - 2, cylW + 4, 154, 8); ctx.stroke(); ctx.restore();
+      }
+      if (z > 0) { // oil squeezing past the piston: dots move the opposite way to the piston
+        const vp = cur && tt >= 0 ? st.v : 0; ctx.fillStyle = 'rgba(255,255,255,.75)';
+        dots.forEach(d => { d[1] = (d[1] + vp * dt * 2.2 + 1) % 1; ctx.beginPath(); ctx.arc(cx - cylW / 2 + 6 + d[0] * (cylW - 12), cylT + 6 + d[1] * 138, 2.2, 0, TAU); ctx.fill(); });
+      } else { ctx.fillStyle = MUT; ctx.font = `12px ${FONT}`; ctx.fillText('no oil', cx, bot - 14); }
+      rr(ctx, cx - cylW / 2, cylT, cylW, 150, 6); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(cx, topY); ctx.lineTo(cx, pistY); ctx.stroke(); // rod
+      ctx.fillStyle = INK; rr(ctx, cx - cylW / 2 + 3, pistY - 5, 16, 10, 2); ctx.fill(); rr(ctx, cx - 7, pistY - 5, 14, 10, 2); ctx.fill(); rr(ctx, cx + cylW / 2 - 19, pistY - 5, 16, 10, 2); ctx.fill(); // piston with gaps
+      rr(ctx, cx - 50, topY - 8, 100, 12, 4); ctx.fill(); rr(ctx, cx - 50, bot - 64, 100, 8, 3); ctx.fill();
+      ctx.fillStyle = MUT; ctx.font = `12px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText('spring', cx + 52, (topY + bot - 62) / 2 - 30); ctx.fillText('piston', cx + cylW / 2 + 8, pistY); ctx.fillText(z > 0 ? 'oil' : '', cx + cylW / 2 + 8, bot - 24);
+      if (m.simple) return;
+      // energy bars
+      const ex = w - 70, eb = bot - 6, eh = 150;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = INK; ctx.font = `700 12px ${FONT}`; ctx.fillText('Energy', ex + 11, eb - eh - 22);
+      const bar = (x, frac, colr, l1, l2) => {
+        ctx.fillStyle = '#EEF2F2'; ctx.fillRect(x, eb - eh, 22, eh); ctx.fillStyle = colr; ctx.fillRect(x, eb - eh * frac, 22, eh * frac);
+        ctx.strokeStyle = '#9AA9AD'; ctx.lineWidth = 1; ctx.strokeRect(x, eb - eh, 22, eh);
+        ctx.fillStyle = MUT; ctx.font = `11px ${FONT}`; ctx.fillText(l1, x + 11, eb + 13); ctx.fillText(l2, x + 11, eb + 25);
+      };
+      const eNow = cur ? st.e : 0, lost = cur && tt >= 0 ? 1 - st.e : 0;
+      bar(ex - 26, eNow, '#0B7C85', 'in the', 'bounce'); bar(ex + 26, z > 0 ? lost : 0, '#D63E20', 'heating', 'the oil');
+    }
+
+  function start() {
+    const tk = taskList('#shTasks', 'sh');
+    let oil = 2, runs = [], cur = null, tt = -LEAD - 1, dots = [], seen = new Set(S.flags['sh.seen'] || []);
+    for (let i = 0; i < 12; i++) dots.push([Math.random(), Math.random()]);
+    const oilName = d => d === 0 ? '0 · no oil' : String(d);
+    function setOil(d) { oil = d; $('#shOilVal').innerHTML = `<span class="chip" style="background:${dampCol(zetaOfOil(d))}"></span>${oilName(d)}`; }
+    $('#shOil').oninput = e => setOil(+e.target.value); setOil(2);
+    $('#shGo').onclick = () => {
+      if (cur) keep(cur);
+      const z = zetaOfOil(oil); cur = { oil, z, info: analyse(z), logged: false }; tt = -LEAD;
+    };
+    $('#shClear').onclick = () => { runs = []; table(); };
+    function keep(r) { if (tt < 0.5) return; runs = runs.filter(q => q.oil !== r.oil); runs.push(r); if (runs.length > 5) runs.shift(); }
+    function table() {
+      const all = runs.concat(cur && cur.logged ? [cur] : []).filter((r, i, a) => a.findIndex(q => q.oil === r.oil) === i);
+      const tb = $('#shRuns tbody'); tb.innerHTML = ''; $('#shRuns').hidden = !all.length;
+      all.slice().sort((a, b) => a.oil - b.oil).forEach(r => {
+        const i = r.info;
+        const c = r.z === 0 ? 'keeps going' : i.cross === 0 ? '0' : i.cross === 1 ? `1 (by ${fmt(i.over * 10, 1)} mm)` : String(i.cross);
+        const s = i.settle > 13.9 ? 'never: it keeps bouncing' : fmt(i.settle, 2) + ' s';
+        tb.insertAdjacentHTML('beforeend', `<tr><td><span class="chip" style="background:${dampCol(r.z)}"></span>${oilName(r.oil)}</td><td>${c}</td><td>${s}</td></tr>`);
+      });
+    }
+    function logRun() {
+      cur.logged = true; seen.add(cur.oil); S.flags['sh.seen'] = [...seen]; save(); table();
+      if (cur.oil === 0) tk.ok('a'); if (cur.oil >= 1 && cur.oil <= 3) tk.ok('b'); if (cur.oil === 12) tk.ok('c');
+      const lo = [...seen].some(d => d < 7), hi = [...seen].some(d => d > 7);
+      if (seen.has(7) && lo && hi) tk.ok('d');
+      if (tk.all()) finish();
+    }
+    function finish() {
+      $('#shDone').hidden = false;
+      if (S.pred.sh) $('#shPredBack').textContent = S.pred.sh === 'false' ? 'You predicted “false”, and you were right.' : 'You predicted “true”. That holds up to about oil 6 or 7. Thicker than that, it gets slower again.';
+      pass(id);
+    }
+    if (S.flags[id]) finish();
+
+
+    const sc = fit($('#shScene')), gr = fit($('#shGraph'));
+    const view = { road: 0, dots };
+    function drawScene(dt) { paintShock(sc, { cur, tt, oil, view }, dt); }
+    function drawGraph() {
+      const { ctx, w, h } = gr; if (!w) return; ctx.clearRect(0, 0, w, h);
+      const box = { l: 58, t: 34, r: w - 16, b: h - 46 };
+      const m = plot(gr, box, { x0: 0, x1: TRUN, y0: -6.6, y1: 6.6, xt: [0, 1, 2, 3, 4, 5, 6], yt: [-6, -4, -2, 0, 2, 4, 6], zero: true, xl: 'time after the bump / s', yl: 'how far the spring is squashed / cm', xlOff: 38 });
+      ctx.fillStyle = MUT; ctx.font = `12px ${FONT}`; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText('ride height', box.r - 4, m.Y(0) - 3);
+      const N = 360, trace = (r, tmax, lw, a) => { const n = Math.max(2, Math.round(N * tmax / TRUN)); curve(ctx, n, i => m.X(i / (N) * TRUN), i => m.Y(X0 * freeResp(r.z, W0 * i / N * TRUN)), dampCol(r.z, a), lw); };
+      clipBox(ctx, box);
+      runs.forEach(r => { if (!cur || r.oil !== cur.oil) trace(r, TRUN, 1.8, 0.6); });
+      if (cur && tt > 0) trace(cur, Math.min(tt, TRUN), 3, 1);
+      ctx.restore();
+      // legend
+      const leg = runs.filter(r => !cur || r.oil !== cur.oil).concat(cur && tt > 0 ? [cur] : []); let lx = box.l + 10;
+      ctx.font = `12px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      leg.slice(-6).forEach(r => { ctx.fillStyle = dampCol(r.z); ctx.fillRect(lx, 9, 12, 12); ctx.fillStyle = INK; const s = 'oil ' + r.oil; ctx.fillText(s, lx + 16, 16); lx += 26 + ctx.measureText(s).width; });
+      if (!cur) { ctx.fillStyle = MUT; ctx.font = `14px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('Choose an oil, then press “Hit the bump”.', (box.l + box.r) / 2, box.t + 30); }
+    }
+    addLoop($('#shScene'), dt => {
+      if (cur) { tt += dt; if (!cur.logged && tt >= Math.min(TRUN, Math.max(1.5, cur.info.settle + 0.4))) logRun(); }
+      drawScene(dt); drawGraph();
+    });
+    drawScene(0); drawGraph();
+  }
+};
+
+/* ---------- 4. Three kinds of damping (drag the names) ---------- */
+gate('s-kinds');
+inits['s-kinds'] = function () {
+  const id = 's-kinds';
+  const items = [
+    { k: 'light', z: zetaOfOil(2), name: 'Light damping', desc: 'The system oscillates many times. The amplitude gets smaller each cycle and the period stays almost the same. <i>A plucked guitar string; a swing left alone.</i>' },
+    { k: 'crit', z: 1, name: 'Critical damping', desc: 'Back to equilibrium in the shortest possible time, without oscillating. <i>A good car or bike suspension; a fire-door closer.</i>' },
+    { k: 'heavy', z: zetaOfOil(12), name: 'Heavy damping', desc: 'No oscillation, and a slow return to equilibrium. <i>A door closer set too stiff; a pendulum in thick oil.</i>' }];
+  const row = $('#kdRow'), tray = $('#kdTray'), fb = $('#kdFb'); let done = false, picked = null;
+  const order = S.flags[id] ? items : shuffle(items);
+  const cards = order.map(it => {
+    const d = document.createElement('div'); d.className = 'dz'; d.dataset.k = it.k;
+    d.innerHTML = `<canvas style="height:180px" role="img" aria-label="Displacement against time for one kind of damping"></canvas><div class="slot">Drop a name here</div><div class="desc" hidden>${it.desc}</div>`;
+    row.appendChild(d);
+    fit(d.querySelector('canvas'), c => {
+      const { ctx, w, h } = c; ctx.clearRect(0, 0, w, h); const box = { l: 46, t: 12, r: w - 10, b: h - 34 };
+      const m = plot(c, box, { x0: 0, x1: 5, y0: -6.6, y1: 6.6, xt: [0, 1, 2, 3, 4, 5], yt: [-6, 0, 6], zero: true, xl: 'time / s', yl: 'squash / cm', xlOff: 30, ylOff: 28 });
+      clipBox(ctx, box); curve(ctx, 300, i => m.X(i / 299 * 5), i => m.Y(6 * freeResp(it.z, TAU * i / 299 * 5)), dampCol(it.z), 3); ctx.restore();
+    });
+    return d;
+  });
+  const slots = cards.map(c => c.querySelector('.slot'));
+  const chips = shuffle(items).map(it => { const c = document.createElement('div'); c.className = 'nm-chip'; c.textContent = it.name; c.dataset.k = it.k; c.setAttribute('role', 'button'); c.tabIndex = 0; tray.appendChild(c); return c; });
+  function refresh() { slots.forEach(s => { if (!s.querySelector('.nm-chip')) s.textContent = 'Drop a name here'; s.classList.remove('bad', 'over'); }); }
+  function place(ch, sl) {
+    const prev = sl.querySelector('.nm-chip'); if (prev && prev !== ch) tray.appendChild(prev);
+    if (!sl.contains(ch)) { sl.textContent = ''; sl.appendChild(ch); }
+    refresh(); check();
+  }
+  function solved() {
+    done = true; cards.forEach(c => { const s = c.querySelector('.slot'); s.classList.add('good'); c.querySelector('.desc').hidden = false; });
+    chips.forEach(c => { c.style.cursor = 'default'; c.classList.remove('picked'); }); fb.className = 'fb ok'; fb.textContent = 'Correct.'; $('#kdDone').hidden = false; pass(id);
+  }
+  function check() {
+    if (slots.some(s => !s.querySelector('.nm-chip'))) { fb.textContent = ''; return; }
+    const wrong = slots.filter(s => s.querySelector('.nm-chip').dataset.k !== s.parentNode.dataset.k);
+    if (!wrong.length) return solved();
+    wrong.forEach(s => s.classList.add('bad')); fb.className = 'fb no';
+    fb.textContent = 'Not yet. Look for the graph that goes past zero, and the one that takes longest to get back.';
+    setTimeout(() => { if (done) return; wrong.forEach(s => { const c = s.querySelector('.nm-chip'); if (c) tray.appendChild(c); }); refresh(); }, 1100);
+  }
+  const slotAt = (x, y) => { const el = document.elementFromPoint(x, y); const dz = el && el.closest ? el.closest('.dz') : null; return dz ? dz.querySelector('.slot') : null; };
+  chips.forEach(ch => {
+    ch.addEventListener('pointerdown', e => {
+      if (done) return; e.preventDefault(); const r = ch.getBoundingClientRect(), sx = e.clientX, sy = e.clientY; let fl = null;
+      const mv = ev => {
+        if (!fl && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) { fl = ch.cloneNode(true); fl.classList.add('float'); fl.style.width = r.width + 'px'; document.body.appendChild(fl); ch.style.opacity = 0.3; }
+        if (fl) { fl.style.left = (ev.clientX - r.width / 2) + 'px'; fl.style.top = (ev.clientY - r.height / 2) + 'px'; const sl = slotAt(ev.clientX, ev.clientY); slots.forEach(s => s.classList.toggle('over', s === sl)); }
+      };
+      const up = ev => {
+        removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); ch.style.opacity = '';
+        if (fl) { fl.remove(); const sl = ev.type === 'pointerup' ? slotAt(ev.clientX, ev.clientY) : null; if (sl) place(ch, sl); else { tray.appendChild(ch); refresh(); } picked = null; }
+        else picked = picked === ch ? null : ch;
+        chips.forEach(c => c.classList.toggle('picked', c === picked));
+      };
+      addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    });
+    ch.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (done) return; picked = picked === ch ? null : ch; chips.forEach(c => c.classList.toggle('picked', c === picked)); } });
+  });
+  cards.forEach(c => {
+    c.tabIndex = 0;
+    const drop = () => { if (picked && !done) { const p = picked; picked = null; chips.forEach(x => x.classList.remove('picked')); place(p, c.querySelector('.slot')); } };
+    c.addEventListener('click', e => { if (e.target.closest('.nm-chip')) return; drop(); });
+    c.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); drop(); } });
+  });
+  if (S.flags[id] || OPEN_ALL) { cards.forEach(c => { const ch = chips.find(x => x.dataset.k === c.dataset.k), s = c.querySelector('.slot'); s.textContent = ''; s.appendChild(ch); c.querySelector('.desc').hidden = false; }); if (S.flags[id]) solved(); }
+};
+/* ---------- 5. Drive it (forced oscillation and the resonance curve) ---------- */
+gate('s-drive');
+inits['s-drive'] = function () {
+  const id = 's-drive';
+  const F0 = 1.0, W0 = TAU * F0, YD = 1.0, FMIN = 0.1, FMAX = 2.5, NB = 240, AMAX = 12; // Hz, rad/s, cm driver amplitude
+  const tk = taskList('#drTasks', 'dr');
+  const mask = new Uint8Array(NB); let complete = !!S.flags['dr.complete'] || OPEN_ALL;
+  let oil = 1, z = zetaOfOil(1), f = 0.30, prevF = 0.30, ph = 0, x = 0, v = 0, t = 0, prevV = 0;
+  let lastMax = YD, lastMin = -YD, tUp = null, fMeas = null, amp = YD, hold = 0, readT = 0, kept = [], buf = [], prevX = 0;
+  const A = (fq, zz) => YD * driven(fq / F0, zz);
+  function peak(zz) { // frequency and size of the largest amplitude
+    if (zz < 0.7071) return { f: F0 * Math.sqrt(1 - 2 * zz * zz), a: YD / (2 * zz * Math.sqrt(1 - zz * zz)), real: true };
+    return { f: FMIN, a: A(FMIN, zz), real: false };
+  }
+  function band(zz) { // driving frequencies that give at least 70% of the peak amplitude (the usual measure of a peak's width)
+    const p = peak(zz); let lo = null, hi = null;
+    for (let q = FMIN; q <= FMAX + 1e-9; q += 0.005) if (A(q, zz) >= p.a * Math.SQRT1_2) { if (lo == null) lo = q; hi = q; }
+    // only a real band if the curve drops below 70% on BOTH sides of the peak; at low frequency the mass just follows the 1 cm driver
+    return { lo, hi, ok: p.real && lo != null && lo > FMIN + 0.011 };
+  }
+  function setOil(d) { oil = d; z = zetaOfOil(d); $('#drOilVal').innerHTML = `<span class="chip" style="background:${dampCol(z)}"></span>${d}`; if (ring.w) drawRing(ring); checkC(); }
+  function keep() { if (!kept.some(k => k.oil === oil)) { kept.push({ oil, z }); if (kept.length > 4) kept.shift(); } $('#drClear').disabled = false; checkC(); }
+  function checkC() { if (complete && kept.length >= 2 && tk.ok('c')) fin(); }
+  function fin() { if (tk.all()) { $('#drDone').hidden = false; pass(id); } }
+  function onComplete() {
+    complete = true; S.flags['dr.complete'] = 1; save(); $('#drKeep').disabled = false; keep(); if (tk.ok('a')) fin();
+  }
+  $('#drKeep').onclick = keep;
+  $('#drClear').onclick = () => { kept = []; $('#drClear').disabled = true; };
+  $('#drF').oninput = e => { f = +e.target.value; };
+  $('#drOil').oninput = e => setOil(+e.target.value);
+
+  function step(dt) {
+    const n = Math.max(1, Math.ceil(dt * 480)), h = dt / n; let fmx = -1e9, fmn = 1e9;
+    for (let i = 0; i < n; i++) {
+      ph += TAU * f * h; const a = -2 * z * W0 * v - W0 * W0 * (x - YD * Math.cos(ph)); v += a * h; x += v * h; t += h;
+      if (prevX < 0 && x >= 0) { if (tUp != null) fMeas = 1 / (t - tUp); tUp = t; }
+      prevX = x; if (x > fmx) fmx = x; if (x < fmn) fmn = x;
+    }
+    // amplitude = half the range of the motion over the last full cycle
+    buf.push([t, fmx, fmn]); const win = Math.max(1 / f, 1 / F0) * 1.05; while (buf.length && buf[0][0] < t - win) buf.shift();
+    lastMax = -1e9; lastMin = 1e9; for (const q of buf) { if (q[1] > lastMax) lastMax = q[1]; if (q[2] < lastMin) lastMin = q[2]; }
+    amp = (lastMax - lastMin) / 2;
+    if (!complete) {
+      const b = q => Math.max(0, Math.min(NB - 1, Math.round((q - FMIN) / (FMAX - FMIN) * (NB - 1))));
+      const i0 = Math.min(b(prevF), b(f)) - 1, i1 = Math.max(b(prevF), b(f)) + 1;
+      for (let i = Math.max(0, i0); i <= Math.min(NB - 1, i1); i++) mask[i] = 1;
+      let s = 0; for (let i = 0; i < NB; i++) s += mask[i]; if (s >= NB * 0.92) onComplete();
+    }
+    prevF = f;
+    const p = peak(z);
+    // with the thickest oils there is no peak: the largest amplitude is then at the lowest frequency
+    // a flat peak (thicker oil) is accepted anywhere within 3% of its largest amplitude
+    if (complete && (p.real ? (Math.abs(f - p.f) <= 0.03 || A(f, z) >= 0.97 * p.a) : f <= FMIN + 0.03)) { hold += dt; if (hold >= 3 && tk.ok('b')) fin(); } else hold = 0;
+  }
+
+  let box = { l: 60, t: 24, r: 300, b: 300 };
+  const rig = fit($('#drRig')), ring = fit($('#drRing'), drawRing), cv = fit($('#drCurve'), placeSlider);
+  function placeSlider(c) {
+    box = { l: 60, t: 24, r: c.w - 18, b: c.h - 46 };
+    const X = q => box.l + q / FMAX * (box.r - box.l), s = $('#drF');
+    s.style.left = (X(FMIN) - 12) + 'px'; s.style.width = (X(FMAX) - X(FMIN) + 24) + 'px';
+  }
+  function drawRig() {
+    const { ctx, w, h } = rig; if (!w) return; ctx.clearRect(0, 0, w, h);
+    const cx = w / 2, k = 7, eqTop = 66, eqM = 196, topY = eqTop - YD * Math.cos(ph) * k, my = eqM - x * k;
+    // beaker of oil
+    const bx = cx - 62, bw = 124, bt = 108, bb = h - 14;
+    ctx.fillStyle = dampCol(z, 0.42); ctx.fillRect(bx + 2, bt + 14, bw - 4, bb - bt - 16);
+    ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, bt); ctx.lineTo(bx, bb); ctx.lineTo(bx + bw, bb); ctx.lineTo(bx + bw, bt); ctx.stroke();
+    // amplitude marks
+    ctx.strokeStyle = '#9AA9AD'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
+    [eqM - lastMax * k, eqM - lastMin * k].forEach(y => { ctx.beginPath(); ctx.moveTo(bx - 14, y); ctx.lineTo(bx + bw + 14, y); ctx.stroke(); });
+    ctx.setLineDash([]);
+    // oscillator
+    ctx.fillStyle = '#586A6F'; rr(ctx, cx - 56, 8, 112, 34, 6); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = `700 12px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('oscillator', cx, 25);
+    ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx, 42); ctx.lineTo(cx, topY); ctx.stroke();
+    ctx.fillStyle = INK; rr(ctx, cx - 16, topY - 3, 32, 6, 2); ctx.fill();
+    spring(ctx, cx, topY + 3, my - 16, 15, 9, '#586A6F', 2.6);
+    // mass with a damping plate
+    ctx.fillStyle = TEAL; rr(ctx, cx - 22, my - 16, 44, 32, 5); ctx.fill();
+    ctx.fillStyle = INK; ctx.fillRect(cx - 2, my + 16, 4, 14); rr(ctx, cx - 40, my + 30, 80, 6, 3); ctx.fill();
+    ctx.fillStyle = MUT; ctx.font = `12px ${FONT}`; ctx.textAlign = 'left';
+    ctx.fillText('driver ±1 cm', cx + 24, eqTop); ctx.textAlign = 'right'; ctx.fillText('oil', bx + bw - 8, bb - 12);
+  }
+  function drawRing(c) {
+    const { ctx, w, h } = c; ctx.clearRect(0, 0, w, h);
+    const b = { l: 10, t: 30, r: w - 10, b: h - 8 }, Y = q => (b.t + b.b) / 2 - q * (b.b - b.t) / 2, X = q => b.l + q / 6 * (b.r - b.l);
+    ctx.strokeStyle = '#D3DCDD'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(b.l, Y(0)); ctx.lineTo(b.r, Y(0)); ctx.stroke();
+    curve(ctx, 200, i => X(i / 199 * 6), i => Y(freeResp(z, W0 * i / 199 * 6)), dampCol(z), 2);
+    const n = z < 1 ? Math.log(20) * Math.sqrt(1 - z * z) / (TAU * z) : 0;
+    const s = z >= 1 ? 'does not swing at all' : n >= 1.5 ? `rings for about ${Math.round(n)} swings` : n >= 0.75 ? 'rings for about 1 swing' : 'less than one swing';
+    ctx.fillStyle = INK; ctx.font = `600 12px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('Let go in this oil: ' + s, 10, 8);
+  }
+  function drawCurve() {
+    const { ctx, w, h } = cv; if (!w) return; ctx.clearRect(0, 0, w, h);
+    const m = plot(cv, box, { x0: 0, x1: FMAX, y0: 0, y1: AMAX, xt: [0, 0.5, 1, 1.5, 2, 2.5], yt: [0, 2, 4, 6, 8, 10, 12], xl: 'driving frequency / Hz', yl: 'amplitude of the mass / cm', xfmt: q => q.toFixed(1), xlOff: 38 });
+    const p = peak(z), col = dampCol(z);
+    if (complete) { // band of strong response
+      const bd = band(z); ctx.font = `12px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      if (bd.ok) {
+        ctx.fillStyle = dampCol(z, 0.13); ctx.fillRect(m.X(bd.lo), box.t, m.X(bd.hi) - m.X(bd.lo), box.b - box.t);
+        ctx.fillStyle = INK; const s = `at least 70% of the peak: ${fmt(bd.lo, 2)} to ${fmt(bd.hi, 2)} Hz`;
+        ctx.fillText(s, Math.min(m.X(bd.hi) + 8, box.r - ctx.measureText(s).width - 4), box.t + 26);
+      } else if (p.real) { ctx.fillStyle = INK; const s = 'the peak is now too flat to mark a band'; ctx.fillText(s, box.r - ctx.measureText(s).width - 8, box.t + 26); }
+    }
+    ctx.strokeStyle = INK; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(m.X(F0), box.t); ctx.lineTo(m.X(F0), box.b); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = INK; ctx.font = `600 12px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('natural frequency 1.00 Hz', m.X(F0) + 6, box.t + 4);
+    clipBox(ctx, box);
+    const N = 400, fq = i => FMIN + i / (N - 1) * (FMAX - FMIN);
+    kept.forEach(kc => { if (kc.oil === oil && complete) return; curve(ctx, N, i => m.X(fq(i)), i => m.Y(A(fq(i), kc.z)), dampCol(kc.z, 0.75), 1.8); });
+    if (complete) curve(ctx, N, i => m.X(fq(i)), i => m.Y(A(fq(i), z)), col, 3.2);
+    else { // only the part of the curve the driver has visited
+      ctx.strokeStyle = col; ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.beginPath(); let pen = false;
+      for (let i = 0; i < NB; i++) { const q = FMIN + i / (NB - 1) * (FMAX - FMIN); if (mask[i]) { const X = m.X(q), Y = m.Y(A(q, z)); if (pen) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); pen = true; } else pen = false; }
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.font = `12px ${FONT}`; ctx.textBaseline = 'bottom'; ctx.textAlign = 'left';
+    kept.forEach(kc => { if (kc.oil === oil && complete) return; const pk = peak(kc.z); ctx.fillStyle = dampCol(kc.z); ctx.fillText('oil ' + kc.oil, m.X(Math.max(pk.f, 0.12)) + 6, Math.max(box.t + 44, m.Y(Math.min(pk.a, AMAX)) - 2)); });
+    // where the driver is now, and the amplitude the mass has at this moment
+    const cxp = m.X(f), cyp = m.Y(Math.min(amp, AMAX));
+    ctx.strokeStyle = 'rgba(24,39,43,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cxp, box.t); ctx.lineTo(cxp, box.b); ctx.stroke();
+    ctx.fillStyle = col; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cxp, cyp, 7, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = INK; ctx.font = `700 12px ${FONT}`; ctx.textAlign = f > 2.1 ? 'right' : 'left'; ctx.textBaseline = 'middle'; ctx.fillText(fmt(amp, 1) + ' cm', cxp + (f > 2.1 ? -12 : 12), cyp - 10);
+    if (complete && p.real && p.a <= AMAX * 1.5) { ctx.fillStyle = INK; ctx.font = `12px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(`peak ${fmt(p.a, 1)} cm at ${fmt(p.f, 2)} Hz`, box.l + 10, box.t + 26); }
+    else if (complete && !p.real) { ctx.fillStyle = INK; ctx.font = `12px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('no peak: this oil is too thick', box.l + 10, box.t + 26); }
+    if (!complete) { ctx.fillStyle = MUT; ctx.font = `14px ${FONT}`; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText('Drag the slider below the graph to draw the curve.', box.r - 8, box.t + 26); }
+  }
+  function readout() {
+    const settled = Math.abs(amp - A(f, z)) < 0.06 * Math.max(A(f, z), 0.5) && fMeas != null && Math.abs(fMeas - f) < 0.03;
+    $('#drRead').innerHTML = `<span>Driving frequency: <b>${fmt(f, 2)} Hz</b></span><span>The mass is moving at: <b>${fMeas == null ? '–' : fmt(fMeas, 2) + ' Hz'}</b></span>` +
+      `<span>Amplitude now: <b>${fmt(amp, 1)} cm</b></span><span style="color:${settled ? '#12733F' : '#9A5D00'};font-weight:700">${settled ? 'settled' : 'settling…'}</span>`;
+  }
+  setOil(1); if (complete) { $('#drKeep').disabled = false; } if (S.flags[id]) { $('#drDone').hidden = false; }
+  addLoop($('#drCurve'), dt => { step(dt); drawRig(); drawCurve(); readT += dt; if (readT > 0.25) { readT = 0; readout(); } });
+  drawRig(); drawCurve(); readout();
+};
+
+/* ---------- 6. Barton's pendulums ---------- */
+gate('s-barton');
+inits['s-barton'] = function () {
+  const id = 's-barton';
+  const g = 981, XS = 0.5, GAM = [0.3, 0.5, 0.75, 1.05, 1.4]; // cm/s2, cm of string wobble, damping 1/s for each cone size
+  const P = [0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2].map((f, i) => ({ f, w: TAU * f, L: g / Math.pow(TAU * f, 2), X: -50 + i * 14, x: 0, v: 0, mx: 0, mn: 0, amp: 0, pv: 0 }));
+  const tk = taskList('#baTasks', 'ba');
+  let Ld = 60, wd = Math.sqrt(g / Ld), ph = 0, cone = 1, gam = GAM[0], holdA = 0, holdB = 0;
+  function setL(v) { Ld = v; wd = Math.sqrt(g / Ld); $('#baLVal').textContent = `${v} cm, so it swings at ${fmt(wd / TAU, 2)} Hz`; }
+  function setC(v) { cone = v; gam = GAM[v - 1]; $('#baCVal').textContent = v === 1 ? '1 · smallest' : v === 5 ? '5 · biggest' : String(v); }
+  $('#baL').oninput = e => setL(+e.target.value); $('#baC').oninput = e => setC(+e.target.value);
+  function step(dt) {
+    const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
+    for (let i = 0; i < n; i++) {
+      ph += wd * h; const xs = XS * Math.cos(ph);
+      for (const p of P) {
+        const a = -p.w * p.w * (p.x - xs) - gam * p.v; p.v += a * h; p.x += p.v * h;
+        const lim = 0.9 * p.L; if (p.x - xs > lim) { p.x = xs + lim; p.v = 0; } else if (p.x - xs < -lim) { p.x = xs - lim; p.v = 0; }
+        if (p.pv > 0 && p.v <= 0) p.mx = p.x; if (p.pv < 0 && p.v >= 0) p.mn = p.x; p.pv = p.v; p.amp = (p.mx - p.mn) / 2;
+      }
+    }
+  }
+  function tasksCheck(dt) {
+    const fd = wd / TAU, big = P.reduce((a, b) => b.amp > a.amp ? b : a, P[0]);
+    if (Math.abs(fd - 0.8) <= 0.026 || big === P[2]) { holdA += dt; if (holdA > 4 && tk.ok('a')) q(); } else holdA = 0;
+    if (cone === 5) { holdB += dt; if (holdB > 3 && tk.ok('b')) q(); } else holdB = 0;
+  }
+  function q() { if (tk.all() && !S.flags[id]) $('#baQ').hidden = false; }
+  const qm = mc($('#baQOpts'), [
+    { t: 'only the cone that matches the driver moves at all', v: 1 },
+    { t: 'the neighbours swing almost as much as the matching cone, and every swing is smaller', v: 2 },
+    { t: 'every cone swings more than before', v: 3 }], () => {
+      const ok = qm.mark(2), fb = $('#baQFb'); fb.className = 'fb ' + (ok ? 'ok' : 'no');
+      fb.textContent = ok ? 'Correct.' : 'Not that one. Switch between cone size 1 and size 5 and compare the dots on the graph.';
+      if (ok) { qm.lock(true); $('#baDone').hidden = false; pass(id); }
+    });
+  if (S.flags[id]) $('#baDone').hidden = false; else q();
+
+  const sc = fit($('#baScene')), ch = fit($('#baChart'));
+  function drawScene() {
+    const { ctx, w, h } = sc; if (!w) return; ctx.clearRect(0, 0, w, h);
+    const Sx = Math.min((w - 40) / 156, (h - 76) / 86), cx = w * 0.47, top = 30;
+    const px = (X, zz) => cx + (X + 0.8 * zz) * Sx, py = (Yd, zz) => top + Yd * Sx + 0.3 * zz * Sx;
+    const xs = XS * Math.cos(ph);
+    // floor, stands, string
+    ctx.fillStyle = '#EEF2F2'; ctx.beginPath(); ctx.moveTo(px(-70, -14), py(80, -14)); ctx.lineTo(px(76, -14), py(80, -14)); ctx.lineTo(px(76, 16), py(80, 16)); ctx.lineTo(px(-70, 16), py(80, 16)); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#7C8B8F'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    [-64, 68].forEach(X => { ctx.beginPath(); ctx.moveTo(px(X, 0), py(0, 0) - 6); ctx.lineTo(px(X, 0), py(80, 0)); ctx.stroke(); });
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(px(-64, 0), py(0, 0)); ctx.lineTo(px(68, 0), py(0, 0)); ctx.stroke();
+    // driver + cones, far ones first
+    const dAmp = 11, dz = dAmp * Math.cos(ph), items = P.map(p => ({ X: p.X, L: p.L, z: p.x, rel: p.x - xs, cone: true, lab: Math.round(p.L) }));
+    items.push({ X: 58, L: Ld, z: dz, rel: dz, cone: false, lab: 'driver' });
+    ctx.font = `11px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = MUT;
+    items.forEach(it => ctx.fillText(it.cone ? it.lab + (Sx > 2.6 ? ' cm' : '') : it.lab, px(it.X, 0), py(80, 16) + 4));
+    items.sort((a, b) => a.z - b.z).forEach(it => {
+      const Yd = Math.sqrt(Math.max(1, it.L * it.L - it.rel * it.rel)), bx = px(it.X, it.z), by = py(Yd, it.z), sc1 = 1 + it.z * 0.008;
+      ctx.fillStyle = 'rgba(0,0,0,.13)'; ctx.beginPath(); ctx.ellipse(px(it.X, it.z), py(80, it.z), 8 * sc1, 2.6, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#586A6F'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(px(it.X, 0), py(0, 0)); ctx.lineTo(bx, by); ctx.stroke();
+      if (it.cone) { const s = (5 + cone * 2.1) * sc1; ctx.fillStyle = '#D9860A'; ctx.strokeStyle = '#9A5D00'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(bx, by - s * 0.9); ctx.lineTo(bx - s, by + s * 0.7); ctx.lineTo(bx + s, by + s * 0.7); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      else { ctx.fillStyle = '#5B6B70'; ctx.beginPath(); ctx.arc(bx, by, 11 * sc1, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(bx - 3, by - 4, 4, 0, TAU); ctx.fill(); }
+    });
+    ctx.fillStyle = MUT; ctx.font = `12px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('The cones swing towards you and away from you. Lengths are in cm.', 10, h - 20);
+  }
+  function drawChart() {
+    const { ctx, w, h } = ch; if (!w) return; ctx.clearRect(0, 0, w, h);
+    const box = { l: 58, t: 24, r: w - 18, b: h - 66 }, fd = wd / TAU;
+    const m = plot(ch, box, { x0: 0.5, x1: 1.3, y0: 0, y1: 12, xt: P.map(p => p.f), yt: [0, 3, 6, 9, 12], xl: 'natural frequency of each cone / Hz', yl: 'swing amplitude / cm', xfmt: q => q.toFixed(1), xlOff: 54 });
+    ctx.fillStyle = MUT; ctx.font = `11px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; P.forEach(p => ctx.fillText(Math.round(p.L) + ' cm', m.X(p.f), box.b + 20));
+    clipBox(ctx, box);
+    const th = fi => XS * fi * fi / Math.sqrt(Math.pow(fi * fi - fd * fd, 2) + Math.pow(gam * fd / TAU, 2));
+    curve(ctx, 240, i => m.X(0.5 + i / 239 * 0.8), i => m.Y(th(0.5 + i / 239 * 0.8)), 'rgba(217,134,10,.38)', 2);
+    if (fd >= 0.5 && fd <= 1.3) { ctx.strokeStyle = TEAL; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(m.X(fd), box.t); ctx.lineTo(m.X(fd), box.b); ctx.stroke(); ctx.setLineDash([]); }
+    P.forEach(p => { const X = m.X(p.f), Y = m.Y(Math.min(p.amp, 12)); ctx.strokeStyle = '#D9860A'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X, box.b); ctx.lineTo(X, Y); ctx.stroke(); ctx.fillStyle = '#D9860A'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X, Y, 7, 0, TAU); ctx.fill(); ctx.stroke(); });
+    ctx.restore();
+    ctx.fillStyle = TEAL; ctx.font = `700 12px ${FONT}`; ctx.textBaseline = 'top';
+    if (fd >= 0.5 && fd <= 1.3) { ctx.textAlign = fd > 1.05 ? 'right' : 'left'; ctx.fillText(`driver ${fmt(fd, 2)} Hz`, m.X(fd) + (fd > 1.05 ? -6 : 6), box.t + 4); }
+    else { ctx.textAlign = fd < 0.5 ? 'left' : 'right'; ctx.fillText(fd < 0.5 ? `← driver ${fmt(fd, 2)} Hz` : `driver ${fmt(fd, 2)} Hz →`, fd < 0.5 ? box.l + 6 : box.r - 6, box.t + 4); }
+  }
+  setL(60); setC(1);
+  for (let i = 0; i < 2400; i++) step(1 / 60); // start already settled
+  addLoop($('#baScene'), dt => { step(dt); tasksCheck(dt); drawScene(); drawChart(); });
+  drawScene(); drawChart();
+};
+/* ---------- small moving pictures: what you already know, the worked example, the two readings ---------- */
+function ceiling(ctx, x, y, half) { // a hatched support to hang things from
+  ctx.save(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - half, y); ctx.lineTo(x + half, y); ctx.stroke();
+  ctx.lineWidth = 1; ctx.strokeStyle = '#7C8B8F'; for (let q = -half + 4; q < half; q += 9) { ctx.beginPath(); ctx.moveTo(x + q, y); ctx.lineTo(x + q + 6, y - 7); ctx.stroke(); } ctx.restore();
+}
+function arrow(ctx, x1, y1, x2, y2, color, lw) {
+  const a = Math.atan2(y2 - y1, x2 - x1), s = 4 + (lw || 2) * 1.6;
+  ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw || 2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - Math.cos(a) * s * 0.8, y2 - Math.sin(a) * s * 0.8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - Math.cos(a - 0.45) * s * 1.6, y2 - Math.sin(a - 0.45) * s * 1.6); ctx.lineTo(x2 - Math.cos(a + 0.45) * s * 1.6, y2 - Math.sin(a + 0.45) * s * 1.6); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function label(ctx, s, x, y, o) { o = o || {}; ctx.save(); ctx.fillStyle = o.color || MUT; ctx.font = `${o.bold ? '700 ' : ''}${o.size || 12}px ${FONT}`; ctx.textAlign = o.align || 'center'; ctx.textBaseline = o.base || 'alphabetic'; ctx.fillText(s, x, y); ctx.restore(); }
+function mini(cv, draw) { // a small looping picture; it is drawn once straight away so it is never blank, then runs while it is on screen
+  let t = 0; const c = fit(cv, q => draw(q, t)); addLoop(cv, dt => { t += dt; if (c.w) draw(c, t); }); return c;
+}
+
+/* ---------- 1. What you already know ---------- */
+inits['s-aim'] = function () {
+  let L = 1, m = 0.5, k = 20, T1 = 2, T2 = 1;
+  function upd() {
+    L = +$('#aimL').value; m = +$('#aimM').value; k = +$('#aimK').value; T1 = TAU * Math.sqrt(L / 9.81); T2 = TAU * Math.sqrt(m / k);
+    $('#aimLVal').textContent = fmt(L, 2) + ' m'; $('#aimMVal').textContent = fmt(m, 2) + ' kg'; $('#aimKVal').textContent = k + ' N/m';
+    const line = T => `Here <i class="v">T</i> = <b>${fmt(T, 2)} s</b>, so <i class="v">f</i><sub>0</sub> = 1 ÷ ${fmt(T, 2)} = <b>${fmt(1 / T, 2)} Hz</b>`;
+    $('#aimPendNum').innerHTML = line(T1); $('#aimSprNum').innerHTML = line(T2);
+  }
+  ['#aimL', '#aimM', '#aimK'].forEach(s => { $(s).oninput = upd; }); upd();
+  mini($('#aimPend'), (c, t) => {
+    const { ctx, w, h } = c; ctx.clearRect(0, 0, w, h);
+    const px = w / 2, py = 18, len = 36 + (L - 0.25) / 1.75 * (h - 36 - 62), th = 0.3 * Math.cos(TAU * t / T1);
+    ceiling(ctx, px, py, 34);
+    ctx.strokeStyle = '#C5D0D2'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + len + 16); ctx.stroke(); ctx.setLineDash([]);
+    const bx = px + len * Math.sin(th), by = py + len * Math.cos(th);
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(bx, by); ctx.stroke();
+    ctx.fillStyle = '#0B7C85'; ctx.beginPath(); ctx.arc(bx, by, 12, 0, TAU); ctx.fill();
+    label(ctx, `L = ${fmt(L, 2)} m`, 8, h - 10, { align: 'left', color: INK, bold: true });
+  });
+  mini($('#aimSpring'), (c, t) => {
+    const { ctx, w, h } = c; ctx.clearRect(0, 0, w, h);
+    const x = w / 2, top = 18, bw = 30 + 26 * m, bh = 22 + 14 * m, yEq = 84 + Math.min(72, 270 * m / k), y = yEq + 15 * Math.cos(TAU * t / T2);
+    ceiling(ctx, x, top, 34);
+    ctx.strokeStyle = '#C5D0D2'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 46, yEq); ctx.lineTo(x + 46, yEq); ctx.stroke(); ctx.setLineDash([]);
+    spring(ctx, x, top, y - bh / 2, 13, 8, '#586A6F', 1.6 + k / 22);
+    ctx.fillStyle = '#0B7C85'; rr(ctx, x - bw / 2, y - bh / 2, bw, bh, 5); ctx.fill();
+    label(ctx, 'm', x, y + 4, { color: '#fff', bold: true, size: 13 });
+    label(ctx, `m = ${fmt(m, 2)} kg, k = ${k} N/m`, 8, h - 10, { align: 'left', color: INK, bold: true });
+  });
+};
+
+/* ---------- 8. Worked example: a pendulum to test ideas on, then one picture per part ---------- */
+inits['s-example'] = function () {
+  const F0 = 0.5, W0 = TAU * F0, LCM = 981 / (W0 * W0), XD = 2, WIN = 16, CAP = 42; // Hz, rad/s, cm, cm of driver movement, s shown, cm
+  let f = 0.25, gam = 0.4, on = true, kk = 1, ph = 0, x = 0, v = 0, t = 0, pv = 0, turn = 0, tD = null, lag = null, amp = 0, over = false, readT = 0;
+  let hist = [], dpk = [], buf = [], yR = 32, yT = 0;
+  const setF = () => { f = +$('#weF').value; $('#weFVal').textContent = fmt(f, 2) + ' Hz'; };
+  $('#weF').oninput = setF; setF();
+  $$('#weDamp button').forEach(b => { b.onclick = () => { gam = +b.dataset.g; over = false; $$('#weDamp button').forEach(q => q.classList.toggle('on', q === b)); }; });
+  const drvText = () => { $('#weDrv').textContent = on ? 'Switch the driver off' : 'Switch the driver on'; };
+  $('#weDrv').onclick = () => { on = !on; over = false; drvText(); };
+  $('#weRel').onclick = () => { on = false; kk = 0; x = 22; v = 0; over = false; lag = null; drvText(); };
+  function step(dt) {
+    const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n; let fmx = -1e9, fmn = 1e9;
+    for (let i = 0; i < n; i++) {
+      kk += ((on ? 1 : 0) - kk) * Math.min(1, h * 6);
+      ph += TAU * f * h; const tn = Math.floor(ph / TAU); if (tn !== turn) { turn = tn; if (on) { tD = t; dpk.push(t); } }
+      const xs = kk * XD * Math.cos(ph), a = -W0 * W0 * (x - xs) - gam * v; v += a * h; x += v * h; t += h;
+      if (Math.abs(x) > CAP) { x = Math.sign(x) * CAP; v = 0; over = true; }
+      if (pv > 0 && v <= 0 && on && tD != null) lag = (((t - tD) * f) % 1 + 1) % 1;
+      pv = v; if (x > fmx) fmx = x; if (x < fmn) fmn = x;
+    }
+    const xs = kk * XD * Math.cos(ph); hist.push([t, xs, x]); while (hist.length && hist[0][0] < t - WIN) hist.shift(); while (dpk.length && dpk[0] < t - WIN) dpk.shift();
+    buf.push([t, fmx, fmn]); const win = Math.max(1 / Math.max(f, 0.1), 1 / F0) * 1.05; while (buf.length && buf[0][0] < t - win) buf.shift();
+    let mx = -1e9, mn = 1e9; for (const q of buf) { if (q[1] > mx) mx = q[1]; if (q[2] < mn) mn = q[2]; } amp = (mx - mn) / 2;
+  }
+  const pc = fit($('#wePend')), gc = fit($('#weGraph'));
+  function drawPend() {
+    const { ctx, w, h } = pc; if (!w) return; ctx.clearRect(0, 0, w, h);
+    const s = Math.min((h - 78) / LCM, (w / 2 - 22) / CAP), cx = w / 2, py = 44, xs = kk * XD * Math.cos(ph);
+    ctx.strokeStyle = '#C5D0D2'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx, py); ctx.lineTo(cx, py + LCM * s + 20); ctx.stroke();
+    [amp, -amp].forEach(q => { ctx.beginPath(); ctx.moveTo(cx + q * s, py + LCM * s - 26); ctx.lineTo(cx + q * s, py + LCM * s + 20); ctx.stroke(); }); ctx.setLineDash([]);
+    ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - 54, py); ctx.lineTo(cx + 54, py); ctx.stroke();          // rail
+    ctx.fillStyle = on ? '#D9860A' : '#9AA9AD'; rr(ctx, cx + xs * s - 15, py - 7, 30, 14, 4); ctx.fill();                                  // driver block
+    if (on) { arrow(ctx, cx - 8, py - 20, cx - 40, py - 20, '#D9860A', 2); arrow(ctx, cx + 8, py - 20, cx + 40, py - 20, '#D9860A', 2); }
+    label(ctx, on ? 'driver' : 'driver off', cx, py - 26, { color: on ? '#9A5D00' : MUT, bold: true });
+    const rel = x - xs, bx = cx + x * s, by = py + Math.sqrt(Math.max(1, LCM * LCM - rel * rel)) * s;
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(cx + xs * s, py); ctx.lineTo(bx, by); ctx.stroke();
+    ctx.fillStyle = '#0B7C85'; ctx.beginPath(); ctx.arc(bx, by, 13, 0, TAU); ctx.fill();
+    label(ctx, `amplitude ${fmt(amp, 1)} cm`, 10, h - 10, { align: 'left', color: INK, bold: true });
+  }
+  function drawGraph(dt) {
+    const { ctx, w, h } = gc; if (!w) return; ctx.clearRect(0, 0, w, h);
+    const t1 = Math.max(t, WIN), t0 = t1 - WIN, xt = []; for (let q = Math.ceil(t0 / 2) * 2; q <= t1; q += 2) xt.push(q);
+    const b1 = { l: 58, t: 14, r: w - 14, b: 78 }, b2 = { l: 58, t: 100, r: w - 14, b: h - 44 };
+    const m1 = plot(gc, b1, { x0: t0, x1: t1, y0: -2.8, y1: 2.8, xt, xnum: false, yt: [-2, 0, 2], zero: true, yl: 'driver / cm' });
+    // the bob's scale follows its amplitude, so a small swing can still be compared with the driver
+    // (it is set by the largest swing still on the graph, so nothing shown is ever cut off)
+    let big = 0; for (const q of hist) { const a = Math.abs(q[2]); if (a > big) big = a; }
+    const want = [1, 2, 4, 8, 16, 32].find(q => q >= big * 1.1) || 48;
+    if (want > yR) { yR = want; yT = 0; } else if (want < yR) { yT += dt || 0; if (yT > 0.5) { yR = want; yT = 0; } } else yT = 0;
+    const m2 = plot(gc, b2, { x0: t0, x1: t1, y0: -yR * 1.08, y1: yR * 1.08, xt, yt: [-yR, -yR / 2, 0, yR / 2, yR], zero: true, yl: 'bob / cm (scale changes)', xl: 'time / s', xlOff: 36 });
+    // a line at every driver peak, so the timing of the bob can be compared with it
+    ctx.save(); ctx.strokeStyle = 'rgba(217,134,10,.5)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.2;
+    dpk.forEach(q => { if (q < t0) return; ctx.beginPath(); ctx.moveTo(m1.X(q), b1.t); ctx.lineTo(m1.X(q), b2.b); ctx.stroke(); }); ctx.restore();
+    if (hist.length > 1) {
+      clipBox(ctx, b1); curve(ctx, hist.length, i => m1.X(hist[i][0]), i => m1.Y(hist[i][1]), '#D9860A', 2.2); ctx.restore();
+      clipBox(ctx, b2); curve(ctx, hist.length, i => m2.X(hist[i][0]), i => m2.Y(hist[i][2]), '#0B7C85', 2.6); ctx.restore();
+    }
+    label(ctx, 'dashed lines mark each peak of the driver', b2.r - 4, b2.t + 14, { align: 'right', color: '#9A5D00' });
+  }
+  function readout() {
+    let tm = '–';
+    if (on && gam === 0) tm = 'with no damping it never settles';
+    else if (on && lag != null) { // the timing is only reported once the motion has settled to its steady state
+      const wd = TAU * f, Ath = XD * W0 * W0 / Math.sqrt(Math.pow(W0 * W0 - wd * wd, 2) + gam * gam * wd * wd), lth = Math.atan2(gam * wd, W0 * W0 - wd * wd) / TAU;
+      let dl = Math.abs(lag - lth); dl = Math.min(dl, 1 - dl);
+      const settled = Math.abs(amp - Ath) <= Math.max(0.08 * Ath, 0.08) && dl < 0.04;
+      tm = !settled ? 'settling…' : (lag < 0.06 || lag > 0.94) ? 'in step with the driver' : (lag > 0.19 && lag < 0.31) ? 'a quarter of a cycle behind the driver' : (lag > 0.44 && lag < 0.56) ? 'half a cycle behind the driver (antiphase)' : `${fmt(lag, 2)} of a cycle behind the driver`;
+    }
+    $('#weRead').innerHTML = `<span>Natural frequency: <b>${fmt(F0, 2)} Hz</b></span><span>Driving frequency: <b>${on ? fmt(f, 2) + ' Hz' : 'driver off'}</b></span><span>Amplitude of the bob: <b>${fmt(amp, 1)} cm</b></span><span>Timing of the bob: <b>${tm}</b></span>` +
+      (over ? '<span style="color:#B3261E;font-weight:700">With no damping the amplitude keeps growing. It has been stopped at the edge of the picture.</span>' : '');
+  }
+  addLoop($('#weGraph'), dt => { step(dt); drawPend(); drawGraph(dt); readT += dt; if (readT > 0.25) { readT = 0; readout(); } });
+  drawPend(); drawGraph(0); readout();
+
+  /* one small picture per part */
+  const pend = (ctx, px, py, len, xs, xb, col) => { // support displaced by xs, bob displaced by xb (pixels)
+    const by = py + Math.sqrt(Math.max(1, len * len - (xb - xs) * (xb - xs)));
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(px + xs, py); ctx.lineTo(px + xb, by); ctx.stroke();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(px + xb, by, 9, 0, TAU); ctx.fill(); return by;
+  };
+  const visA = (c, t) => { // the same pendulum with and without damping
+    const { ctx, w, h } = c; ctx.clearRect(0, 0, w, h); const tt = t % 12, len = h - 66, py = 14;
+    [[w * 0.27, 1, 'no damping', '#6F8086'], [w * 0.73, Math.exp(-0.26 * tt), 'damped', '#0B7C85']].forEach(([px, env, lab, col]) => {
+      const a0 = 0.6 * env, th = a0 * Math.cos(TAU * tt / 1.7);
+      ceiling(ctx, px, py, 22); ctx.strokeStyle = '#C5D0D2'; ctx.setLineDash([3, 4]); ctx.lineWidth = 1;
+      [a0, -a0].forEach(q => { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + len * Math.sin(q), py + len * Math.cos(q)); ctx.stroke(); }); ctx.setLineDash([]);
+      pend(ctx, px, py, len, 0, len * Math.sin(th), col); label(ctx, lab, px, h - 22, { color: INK, bold: true }); label(ctx, env === 1 ? 'amplitude constant' : 'amplitude falls', px, h - 7);
+    });
+  };
+  const visB = (c, t) => { // steady state: energy in each cycle = energy out each cycle
+    const { ctx, w, h } = c; ctx.clearRect(0, 0, w, h); const y = h * 0.56, x1 = 12, x2 = w * 0.36, x3 = w * 0.64, x4 = w - 12;
+    ctx.fillStyle = '#FFF1D6'; rr(ctx, x1, y - 22, x2 - x1 - 26, 44, 8); ctx.fill(); label(ctx, 'driver', (x1 + x2 - 26) / 2, y + 4, { color: '#9A5D00', bold: true, size: 13 });
+    ctx.fillStyle = '#E2F0F1'; rr(ctx, x2, y - 34, x3 - x2, 68, 8); ctx.fill(); label(ctx, 'pendulum', (x2 + x3) / 2, y - 16, { color: TEAL, bold: true, size: 13 });
+    ctx.fillStyle = '#fff'; ctx.fillRect(x2 + 12, y - 4, x3 - x2 - 24, 14); ctx.fillStyle = '#0B7C85'; ctx.fillRect(x2 + 12, y - 4, (x3 - x2 - 24) * 0.7, 14); ctx.strokeStyle = '#9AA9AD'; ctx.lineWidth = 1; ctx.strokeRect(x2 + 12, y - 4, x3 - x2 - 24, 14);
+    label(ctx, 'energy: steady', (x2 + x3) / 2, y + 26, { size: 11 });
+    label(ctx, 'air', (x3 + 30 + x4) / 2, y + 4, { color: '#B3261E', bold: true, size: 13 });
+    arrow(ctx, x2 - 24, y, x2 - 3, y, '#D9860A', 2.4); arrow(ctx, x3 + 3, y, x3 + 26, y, '#D63E20', 2.4);
+    for (let i = 0; i < 3; i++) { const u = ((t * 0.5 + i / 3) % 1); ctx.fillStyle = '#D9860A'; ctx.beginPath(); ctx.arc(x1 + (x2 - x1 - 26) + u * 22 - 22 + 22, y - 14, 3, 0, TAU); ctx.fill(); ctx.fillStyle = '#D63E20'; ctx.beginPath(); ctx.arc(x3 + 4 + u * 22, y - 14, 3, 0, TAU); ctx.fill(); }
+    label(ctx, 'energy in', x2 - 14, y + 24, { color: '#9A5D00', size: 11 }); label(ctx, 'energy out', x3 + 16, y + 24, { color: '#B3261E', size: 11 });
+    label(ctx, 'in each cycle:  energy in = energy out', w / 2, h - 10, { color: INK, bold: true });
+  };
+  const visC = (c, t) => { // sweep the driving frequency along the resonance curve
+    const { ctx, w, h } = c; ctx.clearRect(0, 0, w, h); const box = { l: 30, t: 12, r: w - 12, b: h - 34 }, z = 0.2, rp = Math.sqrt(1 - 2 * z * z);
+    const m = plot(c, box, { x0: 0, x1: 2, y0: 0, y1: 3, xl: 'driving frequency', yl: 'amplitude', xlOff: 28, ylOff: 10 });
+    ctx.strokeStyle = MUT; ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(m.X(1), box.t); ctx.lineTo(m.X(1), box.b); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = INK; ctx.font = 'italic 13px Georgia,serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('f', m.X(1) - 2, box.b + 3); ctx.font = `10px ${FONT}`; ctx.fillText('0', m.X(1) + 5, box.b + 9);
+    curve(ctx, 160, i => m.X(0.05 + i / 159 * 1.9), i => m.Y(driven(0.05 + i / 159 * 1.9, z)), '#0B7C85', 2.4);
+    const tt = t % 10, r = tt < 3.5 ? 0.2 + (rp - 0.2) * (tt / 3.5) : tt < 6.5 ? rp : rp + (1.85 - rp) * ((tt - 6.5) / 3.5);
+    const X = m.X(r), Y = m.Y(driven(r, z)), hold = tt >= 3.5 && tt < 6.5;
+    ctx.fillStyle = '#D9860A'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X, Y, hold ? 7 + 1.5 * Math.sin(t * 8) : 6, 0, TAU); ctx.fill(); ctx.stroke();
+    if (hold) { label(ctx, 'largest amplitude:', X + 14, Y + 2, { align: 'left', color: '#9A5D00', bold: true }); label(ctx, 'just below f₀', X + 14, Y + 17, { align: 'left', color: '#9A5D00', bold: true }); }
+  };
+  const visD = (c, t) => { // at resonance against driven much faster than the natural frequency
+    const { ctx, w, h } = c; ctx.clearRect(0, 0, w, h); const len = h - 78, py = 26;
+    [[w * 0.27, 0.8, 'at resonance', 'large amplitude'], [w * 0.73, 2.1, 'driven much faster', 'small, and opposite']].forEach(([px, fr, l1, l2], i) => {
+      const a = TAU * fr * t, xs = 9 * Math.cos(a), xb = i === 0 ? 40 * Math.sin(a) : -4 * Math.cos(a);
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(px - 30, py); ctx.lineTo(px + 30, py); ctx.stroke();
+      ctx.fillStyle = '#D9860A'; rr(ctx, px + xs - 9, py - 5, 18, 10, 3); ctx.fill();
+      const by = pend(ctx, px, py, len, xs, xb, '#0B7C85');
+      if (i === 1) { const d = -Math.sin(a); if (Math.abs(d) > 0.25) { arrow(ctx, px + xs, py - 12, px + xs + 16 * Math.sign(d), py - 12, '#D9860A', 2); arrow(ctx, px + xb, by + 18, px + xb - 16 * Math.sign(d), by + 18, '#0B7C85', 2); } }
+      label(ctx, l1, px, h - 22, { color: INK, bold: true }); label(ctx, l2, px, h - 7);
+    });
+  };
+  const f0 = '<i class="v">f</i><sub>0</sub>';
+  const WE = [
+    { q: '(a) Give two ways the motion of this damped pendulum differs from the motion of the same pendulum with no damping.', vis: visA, cap: 'Try it above: “Pull aside and let go” with no damping, then with damping.',
+      steps: ['The amplitude gets smaller with time, because energy is transferred from the pendulum to the air. With no damping the amplitude would stay constant.',
+        'The frequency is slightly lower than with no damping, so the period is slightly longer. The more damping, the bigger the difference. With light damping the change is too small to notice.'] },
+    { ctx: 'A driver now moves the top of the pendulum from side to side at a fixed frequency.', vis: visB, cap: 'Try it above: switch the driver on and wait for the amplitude to stop changing.',
+      q: '(b) After a while the pendulum swings with a constant amplitude, although damping is still acting. Explain why.',
+      steps: ['The pendulum has reached a steady state. In each cycle the driver transfers exactly as much energy to the pendulum as damping takes away, so its energy, and with it the amplitude, stays constant.'] },
+    { ctx: "The driver's frequency is changed until the amplitude of the pendulum is as large as possible.", vis: visC, cap: 'Try it above: move the driving frequency slowly through 0.50 Hz.',
+      q: `(c) Compare the driver's frequency now with the natural frequency ${f0} of the pendulum.`,
+      steps: [`Largest amplitude means resonance. With light damping the driving frequency is then very close to ${f0}, and slightly less than ${f0}.`] },
+    { ctx: `The driver's frequency is then raised until it is much greater than ${f0}.`, vis: visD, cap: 'Try it above: choose “More damping”, set the driver to 1.50 Hz and wait until it has settled. Then compare the peaks with the dashed lines.',
+      q: '(d) Describe (i) the amplitude and (ii) the phase of the pendulum compared with the driver.',
+      steps: ['(i) The amplitude is much smaller. The driving frequency is now far from resonance.',
+        '(ii) The pendulum moves almost in antiphase with the driver: close to half a cycle (π rad) out of step.'] }];
+  const host = $('#weParts');
+  WE.forEach(p => {
+    const d = document.createElement('div');
+    d.innerHTML = (p.ctx ? `<p class="we-ctx">${p.ctx}</p>` : '') +
+      `<div class="we-part"><div class="we-grid"><div><p class="we-q">${p.q}</p><div class="we-btns"></div><div class="we-steps"></div></div>` +
+      `<div><div class="we-vis wait">A picture appears here with step 1.</div><div class="we-vis" hidden><canvas style="height:170px" role="img" aria-label="A moving picture that goes with the solution"></canvas><div class="cap">${p.cap}</div></div></div></div></div>`;
+    host.appendChild(d);
+    const st = d.querySelector('.we-steps'), bt = d.querySelector('.we-btns'), vs = d.querySelectorAll('.we-vis'); let shown = 0;
+    const btns = p.steps.map((s, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'Step ' + (i + 1); b.disabled = i > 0;
+      b.onclick = () => {
+        if (i !== shown) return; shown++; b.disabled = true; b.textContent = 'Step ' + (i + 1) + ' ✓';
+        st.insertAdjacentHTML('beforeend', `<div class="we-step"><b>Step ${i + 1}.</b> ${s}</div>`);
+        if (i === 0) { vs[0].hidden = true; vs[1].hidden = false; mini(vs[1].querySelector('canvas'), p.vis); }
+        if (btns[i + 1]) btns[i + 1].disabled = false;
+      };
+      bt.appendChild(b); return b;
+    });
+    if (OPEN_ALL) btns.forEach(b => b.click());
+  });
+};
+
+/* ---------- 9. The two readings: one picture to play with in each ---------- */
+inits['s-uses'] = function () {
+  // Useful: tune the radio frequency to the protons' natural frequency
+  const FN = 63.9; let fm = 60.5; const resp = q => 1 / (1 + Math.pow((q - FN) / 0.45, 2));
+  const setM = () => { fm = +$('#usMriF').value; $('#usMriVal').textContent = fmt(fm, 1) + ' MHz'; }; $('#usMriF').oninput = setM; setM();
+  const protons = []; for (let i = 0; i < 6; i++) protons.push({ u: (i % 3 + 0.5) / 3, r: i < 3 ? 0 : 1, p: Math.random() * TAU });
+  let rs = 0;
+  mini($('#usMri'), (c, t) => {
+    const { ctx, w, h } = c; ctx.clearRect(0, 0, w, h); const R = resp(fm); rs += (R - rs) * 0.08;
+    const gw = Math.min(170, w * 0.34), fw = w - gw - 30, top = 46, bot = h - 28;
+    ctx.fillStyle = '#EEF3F4'; rr(ctx, 10, top, fw, bot - top, 8); ctx.fill();
+    ctx.strokeStyle = '#D3DCDD'; ctx.lineWidth = 1; for (let q = 30; q < fw; q += 34) { ctx.beginPath(); ctx.moveTo(10 + q, top + 4); ctx.lineTo(10 + q, bot - 4); ctx.stroke(); }
+    label(ctx, 'protons in a magnetic field', 16, top + 14, { align: 'left', size: 11 });
+    // the radio wave coming in
+    label(ctx, 'radio waves', 12, 12, { align: 'left', color: '#9A5D00', bold: true });
+    const lam = 46 * FN / fm; ctx.strokeStyle = '#D9860A'; ctx.lineWidth = 2.2; ctx.beginPath();
+    for (let q = 0; q <= fw; q += 3) { const y = 29 + 8 * Math.sin(TAU * (q / lam - t * 1.4 * fm / FN)); if (q) ctx.lineTo(10 + q, y); else ctx.moveTo(10 + q, y); } ctx.stroke();
+    protons.forEach(p => {
+      const cx = 10 + p.u * fw, cy = top + (p.r ? 0.82 : 0.44) * (bot - top), tilt = 0.22 + 1.05 * rs, psi = TAU * 1.4 * t + p.p, Lr = 22;
+      if (rs > 0.05) { ctx.fillStyle = `rgba(217,134,10,${0.35 * rs})`; ctx.beginPath(); ctx.arc(cx, cy - 6, 19, 0, TAU); ctx.fill(); }
+      ctx.strokeStyle = 'rgba(11,124,133,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(cx, cy - Lr * Math.cos(tilt), Lr * Math.sin(tilt), Lr * Math.sin(tilt) * 0.32, 0, 0, TAU); ctx.stroke();
+      arrow(ctx, cx, cy, cx + Lr * Math.sin(tilt) * Math.cos(psi), cy - Lr * Math.cos(tilt) + Lr * Math.sin(tilt) * 0.32 * Math.sin(psi), '#0B7C85', 2.4);
+      ctx.fillStyle = '#0B7C85'; ctx.beginPath(); ctx.arc(cx, cy, 6, 0, TAU); ctx.fill();
+    });
+    // how much energy is absorbed at each radio frequency
+    const box = { l: w - gw + 4, t: 26, r: w - 12, b: h - 62 }, X = q => box.l + (q - 58) / 12 * (box.r - box.l), Y = q => box.b - q * (box.b - box.t);
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(box.l, box.t); ctx.lineTo(box.l, box.b); ctx.lineTo(box.r, box.b); ctx.stroke();
+    curve(ctx, 120, i => X(58 + i / 119 * 12), i => Y(resp(58 + i / 119 * 12) * 0.95), '#0B7C85', 2);
+    ctx.fillStyle = '#D9860A'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(fm), Y(R * 0.95), 6, 0, TAU); ctx.fill(); ctx.stroke();
+    label(ctx, 'energy absorbed', (box.l + box.r) / 2, 16, { color: INK, bold: true });
+    label(ctx, '58', box.l, box.b + 14, { size: 11 }); label(ctx, '63.9', X(FN), box.b + 14, { size: 11, color: INK, bold: true }); label(ctx, '70', box.r, box.b + 14, { size: 11 });
+    label(ctx, 'radio frequency / MHz', (box.l + box.r) / 2, box.b + 30, { size: 11 });
+    label(ctx, R > 0.6 ? 'Matched: the protons absorb strongly.' : R > 0.12 ? 'Close: a little is absorbed.' : 'Off the natural frequency: almost nothing is absorbed.', 12, h - 9, { align: 'left', color: INK, bold: true });
+  });
+
+  // Harmful: a crowd on a lightly damped deck, seen from above
+  const NC = 160; let N = 80, damp = false, A = 0; const walkers = [];
+  for (let i = 0; i < 72; i++) walkers.push({ u: Math.random(), o: (Math.random() - 0.5) * 13, p: Math.random() * TAU, s: 0.025 + Math.random() * 0.02 });
+  const setN = () => { N = +$('#usN').value; $('#usNVal').textContent = String(N); }; $('#usN').oninput = setN; setN();
+  $('#usDamp').onchange = e => { damp = e.target.checked; };
+  mini($('#usBridge'), (c, t) => {
+    const { ctx, w, h } = c; ctx.clearRect(0, 0, w, h);
+    const target = damp || N <= NC ? 0 : Math.sqrt((N - NC) / (2000 - NC)); A += (target - A) * (target > A ? 0.006 : 0.014);
+    const x0 = 30, x1 = w - 30, y0 = h * 0.52, d = q => 30 * A * Math.sin(Math.PI * q) * Math.cos(TAU * 0.8 * t);
+    ctx.fillStyle = '#E4EEF2'; ctx.fillRect(0, 30, w, h - 62);                                    // river
+    ctx.fillStyle = '#C9D3C4'; ctx.fillRect(0, 30, x0, h - 62); ctx.fillRect(x1, 30, w - x1, h - 62); // banks
+    ctx.strokeStyle = '#9AA9AD'; ctx.setLineDash([5, 5]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); for (let i = 0; i <= 60; i++) { const q = i / 60, X = x0 + q * (x1 - x0); if (i) ctx.lineTo(X, y0 - 11 + d(q)); else ctx.moveTo(X, y0 - 11 + d(q)); }
+    for (let i = 60; i >= 0; i--) { const q = i / 60; ctx.lineTo(x0 + q * (x1 - x0), y0 + 11 + d(q)); } ctx.closePath();
+    ctx.fillStyle = '#F4F6F6'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
+    const shown = Math.round(Math.min(walkers.length, N / 28)); ctx.fillStyle = INK;
+    for (let i = 0; i < shown; i++) { const k = walkers[i]; k.u = (k.u + k.s * 0.016) % 1; const X = x0 + k.u * (x1 - x0), sw = 2.2 * Math.sin(TAU * 0.8 * t + k.p * (1 - A)); ctx.beginPath(); ctx.arc(X, y0 + d(k.u) + k.o * 0.7 + sw, 2.6, 0, TAU); ctx.fill(); }
+    label(ctx, 'seen from above, sway exaggerated', 8, 20, { align: 'left' });
+    // sway meter
+    const mx = w - 150, my = 10; ctx.fillStyle = '#EEF2F2'; ctx.fillRect(mx, my, 100, 12); ctx.fillStyle = '#D63E20'; ctx.fillRect(mx, my, 100 * A, 12); ctx.strokeStyle = '#9AA9AD'; ctx.lineWidth = 1; ctx.strokeRect(mx, my, 100, 12);
+    label(ctx, 'sway', mx + 106, my + 10, { align: 'left', color: INK, bold: true });
+    label(ctx, damp ? 'Dampers fitted: the deck stays steady, even when it is crowded.' : N <= NC ? 'Too few people to start it. Everyone walks at their own rhythm.' : 'The deck sways. People fall into step with it, and the sway grows.', 8, h - 10, { align: 'left', color: INK, bold: true });
+  });
+};
+/* ---------- 9. Real-world applications: buildings on a shaking table, and a tuned mass damper ---------- */
+gate('s-quake');
+inits['s-quake'] = function () {
+  const id = 's-quake';
+  // Each building is one oscillator shaken through its base. y = how far its top is from where the ground has moved to,
+  // in units of the table's own movement. Rule of thumb for the period: about 0.1 s per storey.
+  const ZB = 0.06, MU = 0.04, W2R = 1 / (1 + MU), Z2 = Math.sqrt(3 * MU / (8 * (1 + MU))); // building damping; damper mass ratio, tuning, damping
+  const B = [5, 10, 20, 40].map((n, i) => ({ n, f: 10 / n, w: TAU * 10 / n, y: 0, v: 0, amp: 0, buf: [], u: [0.13, 0.34, 0.58, 0.84][i] }));
+  const tower = B[3]; let y2 = 0, v2 = 0; // the damper's position measured from the top of the tower
+  const tk = taskList('#qkTasks', 'qk');
+  let f = 1.5, ph = 0, t = 0, tmd = false, holdA = 0, holdB = 0, holdC = 0, readT = 0;
+  const setF = () => { f = +$('#qkF').value; $('#qkFVal').textContent = fmt(f, 2) + ' Hz'; }; $('#qkF').oninput = setF; setF();
+  $('#qkTmd').onchange = e => { tmd = e.target.checked; };
+  function step(dt) {
+    const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
+    for (let i = 0; i < n; i++) {
+      ph += TAU * f * h; t += h; const w = TAU * f, ag = -w * w * Math.sin(ph); // the table moves as sin(ph): this is its acceleration
+      for (const b of B) {
+        let a = -ag - b.w * b.w * b.y - 2 * ZB * b.w * b.v;
+        if (b === tower) {
+          const w2 = b.w * W2R;
+          if (tmd) { a += MU * (w2 * w2 * y2 + 2 * Z2 * w2 * v2); const a2 = -w2 * w2 * y2 - 2 * Z2 * w2 * v2 - a - ag; v2 += a2 * h; y2 += v2 * h; }
+          else { v2 += (-9 * y2 - 6 * v2) * h; y2 += v2 * h; } // not fitted: the ball is held, and settles back to the middle
+        }
+        b.v += a * h; b.y += b.v * h;
+      }
+    }
+    for (const b of B) { // amplitude = half the range of the sway over the last cycle of the table
+      b.buf.push([t, b.y]); const win = 1.05 / f; while (b.buf.length && b.buf[0][0] < t - win) b.buf.shift();
+      let mx = -1e9, mn = 1e9; for (const q of b.buf) { if (q[1] > mx) mx = q[1]; if (q[1] < mn) mn = q[1]; } b.amp = (mx - mn) / 2;
+    }
+    const big = B.reduce((a, b) => b.amp > a.amp ? b : a, B[0]);
+    if (Math.abs(f - 1.0) <= 0.04 && big === B[1]) { holdA += dt; if (holdA > 4 && tk.ok('a')) q(); } else holdA = 0;
+    if (Math.abs(f - 0.25) <= 0.025 && !tmd && big === tower && tower.amp > 3) { holdB += dt; if (holdB > 3 && tk.ok('b')) { lockTmd(); q(); } } else holdB = 0;
+    // the damper task ticks once its effect shows: the tower's sway has dropped
+    if (Math.abs(f - 0.25) <= 0.035 && tmd && tower.amp < 5) { holdC += dt; if (holdC > 3 && tk.ok('c')) q(); } else holdC = 0;
+  }
+  // the damper can only be fitted after the tower's own frequency has been found; otherwise that task could never be done
+  function lockTmd() { const off = !tk.has('b') && !OPEN_ALL; $('#qkTmd').disabled = off; $('#qkTmdLab').style.opacity = off ? 0.5 : 1; $('#qkTmdHint').hidden = !off; }
+  lockTmd();
+  function q() { if (tk.all() && !S.flags[id]) $('#qkQ').hidden = false; }
+  const qm = mc($('#qkQOpts'), B.map(b => ({ t: `${b.n} storeys`, v: b.n })), () => {
+    const ok = qm.mark(20), fb = $('#qkQFb'); fb.className = 'fb ' + (ok ? 'ok' : 'no');
+    fb.textContent = ok ? 'Correct: its natural frequency is about 0.5 Hz.' : 'Not that one. Set the table to 0.50 Hz and see which building answers.';
+    if (ok) { qm.lock(true); $('#qkDone').hidden = false; pass(id); }
+  });
+  if (S.flags[id]) $('#qkDone').hidden = false; else q();
+
+  const sc = fit($('#qkScene')), ch = fit($('#qkChart'));
+  function drawScene() {
+    const { ctx, w, h } = sc; if (!w) return; ctx.clearRect(0, 0, w, h);
+    const gy = h - 64, x0 = 16, x1 = w - 16, FH = Math.min(6.6, (gy - 34) / 40), xg = 7 * Math.sin(ph);
+    // fixed ground, rollers, and the table that moves
+    ctx.fillStyle = '#C9D3C4'; ctx.fillRect(0, gy + 22, w, h - gy - 22);
+    ctx.fillStyle = '#7C8B8F'; for (let x = x0 + 22; x < x1 - 10; x += 46) { ctx.beginPath(); ctx.arc(x + xg * 0.5, gy + 17, 5, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = '#586A6F'; rr(ctx, x0 + xg, gy, x1 - x0, 12, 3); ctx.fill();
+    arrow(ctx, 46, h - 10, 18, h - 10, '#9A5D00', 2); arrow(ctx, 54, h - 10, 82, h - 10, '#9A5D00', 2);
+    label(ctx, `the table shakes at ${fmt(f, 2)} Hz`, 92, h - 6, { align: 'left', color: '#7A4A00', bold: true });
+    for (const b of B) {
+      const H = b.n * FH, bw = 40 + b.n * 0.5, cx = x0 + b.u * (x1 - x0), k = 1.6 + 0.013 * H, top = Math.max(-70, Math.min(70, b.y * k));
+      const dx = u => xg + top * Math.pow(u, 1.4); // how far each floor has moved: the base goes with the table, the top sways most
+      ctx.beginPath(); ctx.moveTo(cx - bw / 2 + dx(0), gy);
+      for (let j = 1; j <= b.n; j++) ctx.lineTo(cx - bw / 2 + dx(j / b.n), gy - j * FH);
+      for (let j = b.n; j >= 0; j--) ctx.lineTo(cx + bw / 2 + dx(j / b.n), gy - j * FH);
+      ctx.closePath(); ctx.fillStyle = b === tower && tmd ? '#E2F0F1' : '#E8EEEF'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.strokeStyle = '#B9C4C6'; ctx.lineWidth = 1; const stepJ = b.n > 20 ? 2 : 1;
+      for (let j = stepJ; j < b.n; j += stepJ) { const d = dx(j / b.n); ctx.beginPath(); ctx.moveTo(cx - bw / 2 + d, gy - j * FH); ctx.lineTo(cx + bw / 2 + d, gy - j * FH); ctx.stroke(); }
+      if (b === tower && tmd) { // the damper: a heavy ball hanging near the top
+        const uy = 0.9, bx = cx + dx(uy) + Math.max(-bw / 2 + 8, Math.min(bw / 2 - 8, y2 * k * 0.15)), by = gy - uy * H + 16;
+        ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(cx + dx(uy + 0.05), gy - (uy + 0.05) * H); ctx.lineTo(bx, by); ctx.stroke();
+        ctx.fillStyle = '#D9860A'; ctx.beginPath(); ctx.arc(bx, by, 7, 0, TAU); ctx.fill();
+      }
+      label(ctx, `${b.n} storeys`, cx, h - 26, { color: INK, bold: true });
+    }
+    label(ctx, 'sway exaggerated', 10, 16, { align: 'left' });
+  }
+  function drawChart() {
+    const { ctx, w, h } = ch; if (!w) return; ctx.clearRect(0, 0, w, h);
+    const box = { l: 56, t: 34, r: w - 14, b: h - 74 };
+    const m = plot(ch, box, { x0: 0, x1: 4, y0: 0, y1: 10, yt: [0, 2, 4, 6, 8, 10], yl: 'sway of the top / table movements', ylOff: 36 });
+    label(ctx, 'How far each top sways', (box.l + box.r) / 2, 18, { color: INK, bold: true, size: 13 });
+    const big = B.reduce((a, b) => b.amp > a.amp ? b : a, B[0]);
+    B.forEach((b, i) => {
+      const X = m.X(i + 0.5), Y = m.Y(Math.min(b.amp, 10)), bw = Math.min(46, (box.r - box.l) / 4 - 14);
+      ctx.fillStyle = b === big && b.amp > 1.5 ? '#D9860A' : '#0B7C85'; ctx.fillRect(X - bw / 2, Y, bw, box.b - Y);
+      label(ctx, fmt(b.amp, 1), X, Y - 5, { color: INK, bold: true });
+      label(ctx, `${b.n} storeys`, X, box.b + 18, { color: INK, bold: true, size: 11.5 });
+      label(ctx, 'natural', X, box.b + 34, { size: 11 }); label(ctx, `${b.f >= 1 ? fmt(b.f, 1) : fmt(b.f, 2)} Hz`, X, box.b + 48, { size: 11 });
+      if (b === tower && tmd) label(ctx, 'with damper', X, box.b + 63, { size: 11, color: '#9A5D00', bold: true });
+    });
+  }
+  function readout() {
+    const near = B.find(b => Math.abs(f - b.f) <= 0.06 * Math.max(b.f, 0.4));
+    $('#qkRead').innerHTML = `<span>Table: <b>${fmt(f, 2)} Hz</b></span>` + (near ? `<span>This matches the natural frequency of the <b>${near.n}-storey</b> building.</span>` : '<span>This does not match any of the four buildings.</span>');
+  }
+  for (let i = 0; i < 1500; i++) step(1 / 60); // start already settled
+  addLoop($('#qkScene'), dt => { step(dt); drawScene(); drawChart(); readT += dt; if (readT > 0.3) { readT = 0; readout(); } });
+  drawScene(); drawChart(); readout();
+
+  // the reading's picture: a tall tower sways, and the ball near the top is always a step behind it
+  mini($('#qkTower'), (c, tt) => {
+    const { ctx, w, h } = c; ctx.clearRect(0, 0, w, h);
+    const gy = h - 26, cx = w * 0.42, H = gy - 30, a = TAU * 0.28 * tt, top = 13 * Math.sin(a), dx = u => top * Math.pow(u, 1.5);
+    ctx.fillStyle = '#C9D3C4'; ctx.fillRect(0, gy, w, h - gy);
+    ctx.strokeStyle = '#C5D0D2'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx, gy); ctx.lineTo(cx, gy - H - 8); ctx.stroke(); ctx.setLineDash([]);
+    const half = u => 26 - 13 * u; // the tower narrows towards the top
+    ctx.beginPath(); ctx.moveTo(cx - half(0), gy); for (let j = 1; j <= 24; j++) { const u = j / 24; ctx.lineTo(cx - half(u) + dx(u), gy - u * H); }
+    for (let j = 24; j >= 0; j--) { const u = j / 24; ctx.lineTo(cx + half(u) + dx(u), gy - u * H); } ctx.closePath();
+    ctx.fillStyle = '#E8EEEF'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.strokeStyle = '#B9C4C6'; ctx.lineWidth = 1; for (let j = 1; j < 8; j++) { const u = j / 8; ctx.beginPath(); ctx.moveTo(cx - half(u) + dx(u), gy - u * H); ctx.lineTo(cx + half(u) + dx(u), gy - u * H); ctx.stroke(); }
+    // the ball hangs between the 87th and 92nd floors of 101: about 0.86 to 0.91 of the way up
+    const uh = 0.91, ub = 0.855, hx = cx + dx(uh), hy = gy - uh * H, bx = cx + dx(ub) - 9 * Math.cos(a), by = gy - ub * H;
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(bx, by); ctx.stroke();
+    ctx.fillStyle = '#D9860A'; ctx.beginPath(); ctx.arc(bx, by, 6.5, 0, TAU); ctx.fill();
+    const lx = cx + 52; ctx.strokeStyle = '#9AA9AD'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(bx + 8, by); ctx.lineTo(lx - 4, by); ctx.stroke();
+    label(ctx, '660-tonne ball', lx, by - 3, { align: 'left', color: '#9A5D00', bold: true }); label(ctx, 'floors 87 to 92', lx, by + 12, { align: 'left' });
+    label(ctx, '508 m', lx, gy - H + 4, { align: 'left', color: INK, bold: true });
+    const v = Math.cos(a); if (Math.abs(v) > 0.3) arrow(ctx, cx + dx(1), gy - H - 12, cx + dx(1) + 20 * Math.sign(v), gy - H - 12, '#0B7C85', 2);
+    label(ctx, 'tower', cx, gy + 17, { color: INK, bold: true });
+  });
+};
+/* ---------- 7. Resonance in words + checkpoint ---------- */
+gate('s-words');
+// a small resonance-curve sketch used in several places. curves: [{z, color, dash, label, lx, ly}]
+function resFig(c, curves, o) {
+  const { ctx, w, h } = c; ctx.clearRect(0, 0, w, h); o = o || {};
+  const box = { l: 34, t: 10, r: w - 10, b: h - 42 }, ymax = o.ymax || 6;
+  const m = plot(c, box, { x0: 0, x1: 2.2, y0: 0, y1: ymax, xl: 'driving frequency', yl: 'amplitude', xlOff: 36, ylOff: 12 });
+  ctx.strokeStyle = MUT; ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(m.X(1), box.t); ctx.lineTo(m.X(1), box.b); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = INK; ctx.font = `italic 13px Georgia,serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('f', m.X(1) - 2, box.b + 4); ctx.font = `10px ${FONT}`; ctx.fillText('0', m.X(1) + 5, box.b + 10);
+  clipBox(ctx, box);
+  curves.forEach(k => curve(ctx, 260, i => m.X(0.02 + i / 259 * 2.18), i => m.Y(driven(0.02 + i / 259 * 2.18, k.z)), k.color, k.width || 2.6, k.dash));
+  ctx.restore();
+  curves.forEach(k => { if (!k.label) return; ctx.fillStyle = k.lcol || k.color; ctx.font = `700 ${k.big ? 16 : 12}px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(k.label, m.X(k.lx), m.Y(k.ly)); });
+}
+inits['s-words'] = function () {
+  const id = 's-words';
+  fit($('#wdFig'), c => resFig(c, [
+    { z: 0.09, color: dampCol(0.135), label: 'light damping', lx: 1.12, ly: 4.6 },
+    { z: 0.2, color: dampCol(0.45), label: 'more damping', lx: 1.22, ly: 2.5 },
+    { z: 0.45, color: dampCol(0.9), label: 'more still', lx: 1.5, ly: 1.05 }]));
+  fit($('#cpFig'), c => resFig(c, [
+    { z: 0.09, color: INK, label: 'A', big: true, lx: 1.1, ly: 5.0 },
+    { z: 0.3, color: INK, dash: [7, 5], label: 'B', big: true, lx: 0.5, ly: 1.9 }]));
+  const fb = $('#cpFb'), btn = $('#cpCheck'); let locked = false;
+  const upd = () => { if (!locked) { btn.disabled = !(q1.value && q2.value); fb.textContent = ''; } };
+  const q1 = mc($('#cpQ1'), [{ t: 'Curve A', v: 'A' }, { t: 'Curve B', v: 'B' }], upd);
+  const q2 = mc($('#cpQ2'), [{ t: 'slightly lower than <i class="v">f</i><sub>0</sub>', v: 'lo' }, { t: 'exactly <i class="v">f</i><sub>0</sub>', v: 'eq' }, { t: 'slightly higher than <i class="v">f</i><sub>0</sub>', v: 'hi' }], upd);
+  function win() { locked = true; q1.lock(true); q2.lock(true); btn.disabled = true; fb.className = 'fb ok'; fb.textContent = 'Correct. More damping: lower, wider, and a peak slightly below the natural frequency.'; pass(id); }
+  btn.onclick = () => {
+    const a = q1.mark('B'), b = q2.mark('lo');
+    if (a && b) return win();
+    fb.className = 'fb no'; fb.textContent = !a ? 'Not yet. Damping takes energy out every cycle: which curve never gets as high?' : 'Not yet. Look at where the top of curve B sits compared with the dashed line.';
+  };
+  if (S.flags[id]) { q1.show('B'); q2.show('lo'); win(); }
+};
+
+/* ---------- 10. Exit ticket: marked on this device only ---------- */
+const IC = { 1: 'tell natural frequency from driving frequency', 2: 'describe resonance and sketch the curve', 3: 'say what more damping does to the peak', 4: 'recognise light, critical and heavy damping', 5: 'explain real examples of resonance, useful and harmful' };
+const IC_BACK = { 1: [['s-drive', 'Drive it']], 2: [['s-drive', 'Drive it']], 3: [['s-words', 'Resonance in words']], 4: [['s-kinds', 'Three kinds of damping']], 5: [['s-quake', 'Real-world applications'], ['s-uses', 'Useful and harmful']] };
+// all right: got it. At least half right: nearly. Otherwise: go over again.
+const grade = (c, tot) => c === tot ? 'got' : c * 2 >= tot ? 'near' : 'again';
+const GRADE = { got: 'Got it', near: 'Nearly', again: 'Go over again' };
+function paintIcan() {
+  const ex = S.exit; if (!ex || !ex.ic) return;
+  $$('#icanList li').forEach(li => {
+    let e = ex.ic[li.dataset.ic]; if (e == null) return; if (typeof e === 'number') e = [e, 2];
+    const cls = grade(e[0], e[1]);
+    li.querySelector('.dot').className = 'dot ' + cls; const tg = li.querySelector('.tag'); tg.className = 'tag ' + cls; tg.textContent = GRADE[cls];
+  });
+  $('#icanNote').textContent = `From your exit ticket: ${ex.score} out of ${ex.total || 8}.`;
+}
+paintIcan();
+inits['s-exit'] = function () {
+  const mini = (fn, o) => c => { // small sketch graphs used as answer options
+    const { ctx, w, h } = c; ctx.clearRect(0, 0, w, h); const b = { l: 24, t: 8, r: w - 8, b: h - 22 };
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(b.l, b.t); ctx.lineTo(b.l, b.b); ctx.lineTo(b.r, b.b); ctx.stroke();
+    ctx.fillStyle = MUT; ctx.font = `11px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('driving frequency', (b.l + b.r) / 2, b.b + 5);
+    ctx.save(); ctx.translate(11, (b.t + b.b) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText('amplitude', 0, 0); ctx.restore();
+    curve(ctx, 120, i => b.l + i / 119 * (b.r - b.l), i => b.b - Math.max(0, Math.min(1, fn(i / 119))) * (b.b - b.t), INK, 2.2);
+  };
+  const threeFig = c => { // X light, Y critical, Z heavy, in neutral ink
+    const { ctx, w, h } = c; ctx.clearRect(0, 0, w, h); const box = { l: 40, t: 10, r: w - 14, b: h - 30 };
+    const m = plot(c, box, { x0: 0, x1: 4, y0: -0.8, y1: 1.1, zero: true, xl: 'time', yl: 'displacement', xlOff: 22, ylOff: 14 });
+    clipBox(ctx, box);
+    const sty = [['X', 0.15, null], ['Y', 1, [9, 5]], ['Z', 2.6, [2, 5]]];
+    sty.forEach(k => curve(ctx, 240, i => m.X(i / 239 * 4), i => m.Y(freeResp(k[1], TAU * i / 239 * 4)), INK, 2.4, k[2]));
+    ctx.restore(); ctx.fillStyle = INK; ctx.font = `700 15px ${FONT}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    sty.forEach((k, i) => { const y = box.t + 14 + i * 22, x = box.r - 86; curve(ctx, 2, j => x + j * 44, () => y, INK, 2.4, k[2]); ctx.fillText(k[0], x + 54, y); }); // key
+  };
+  const pqFig = c => resFig(c, [{ z: 0.08, color: INK, label: 'P', big: true, lx: 1.12, ly: 5.4 }, { z: 0.32, color: INK, dash: [7, 5], label: 'Q', big: true, lx: 0.45, ly: 2.0 }], { ymax: 7 });
+  const QS = [
+    { ic: 1, stem: 'A mass on a spring is pulled down and released. It completes 20 oscillations in 16 s. The same mass and spring are then driven by an oscillator. Roughly what driving frequency gives the largest amplitude?',
+      opts: ['0.80 Hz', '1.25 Hz', '16 Hz', '20 Hz'], ans: 1, why: 'Its natural frequency is 20 ÷ 16 = 1.25 Hz, and the amplitude is largest when the driving frequency matches that. 0.80 is the period in seconds.' },
+    { ic: 1, stem: 'A loose panel on a machine has a natural frequency of 30 Hz. The motor makes the machine vibrate at 22 Hz. Once things settle, at what frequency does the panel vibrate?',
+      opts: ['22 Hz', '26 Hz', '30 Hz', '52 Hz'], ans: 0, why: 'A driven system settles to the driving frequency: 22 Hz. Its natural frequency only decides how large the amplitude is.' },
+    { ic: 2, stem: 'Which graph shows how the amplitude of a lightly damped system changes with driving frequency?', cols: 4,
+      draws: [mini(u => 0.08 + 0.9 * u), mini(u => driven(u * 2.2, 0.09) / 5.8), mini(u => 0.95 * Math.exp(-3 * u)), mini(u => 0.5 + 0.4 * Math.sin(u * 14))], ans: 1,
+      why: 'The amplitude is small far from the natural frequency and has a sharp peak close to it.' },
+    { ic: 2, stem: 'A lightly damped system has a natural frequency of 5 Hz. The driving frequency is raised slowly from 1 Hz to 10 Hz. What happens to the amplitude?',
+      opts: ['It rises all the way', 'It rises to a maximum near 5 Hz, then falls', 'It falls to a minimum near 5 Hz, then rises', 'It stays the same'], ans: 1, why: 'Resonance: the amplitude peaks where the driving frequency is close to the natural frequency, 5 Hz, and is smaller on either side.' },
+    { ic: 3, stem: 'Curves P and Q are for the same system and the same driver. What is different about Q?', fig: pqFig,
+      opts: ['Q has less damping', 'Q has more damping', 'Q has a much higher natural frequency', 'Q is not being driven'], ans: 1, why: 'More damping gives a lower, wider peak, slightly to the left. The natural frequency of the system has not changed.' },
+    { ic: 3, stem: 'The damping on a driven system is increased. What happens to its largest amplitude, and to the driving frequency that gives it?',
+      opts: ['Amplitude smaller; frequency slightly lower', 'Amplitude smaller; frequency slightly higher', 'Amplitude larger; frequency unchanged', 'Amplitude unchanged; frequency slightly lower'], ans: 0, why: 'More damping lowers the peak and moves it to a slightly lower frequency.' },
+    { ic: 4, stem: 'Three identical systems are displaced and released, each with a different amount of damping. Which curve shows critical damping?', fig: threeFig,
+      opts: ['X', 'Y', 'Z', 'None of them'], ans: 1, fixed: true, why: 'Y gets back to equilibrium in the shortest time without going past it. X oscillates (light damping). Z never overshoots but returns slowly (heavy damping).' },
+    { ic: 4, stem: 'A fire door swings past the closed position several times before it stops. Which statement is right?',
+      opts: ['It is lightly damped: the closer needs more damping', 'It is heavily damped: the closer needs less damping', 'It is critically damped already', 'It is not damped at all'], ans: 0, why: 'Swinging past equilibrium several times is light damping. More damping, up to critical, would close it without swinging through. It is not undamped, because it does stop.' },
+    // from the two readings
+    { ic: 5, stem: 'From the reading. In a magnetic resonance scanner, what is the driver and what is being driven?',
+      opts: ['The magnet drives the radio waves', 'The radio waves drive the protons', 'The protons drive the magnet', 'X-rays drive the water molecules'], ans: 1, why: 'The radio pulse is the periodic driver. The protons are the oscillators, and the magnetic field sets their natural frequency.' },
+    { ic: 5, stem: 'From the reading. In a 1.5 T scanner the protons respond at 63.9 MHz, and their natural frequency is proportional to the magnetic field. What radio frequency does a 3.0 T scanner need?',
+      opts: ['About 32 MHz', '63.9 MHz', 'About 128 MHz', 'Any radio frequency will do'], ans: 2, why: 'Twice the field gives twice the natural frequency: 2 × 63.9 ≈ 128 MHz. The radio frequency has to match it, or almost nothing is absorbed.' },
+    { ic: 5, stem: 'From the reading. Why did the Millennium Bridge sway when it opened?',
+      opts: ["People's sideways pushes came at a rate close to a natural frequency of the lightly damped deck", 'The crowd weighed more than the deck was built to carry, so the deck sagged and shook', 'A steady wind blew across the deck while the crowd was crossing, and pushed it sideways', 'People walked at a rate far above every natural frequency of the deck, which shook it'], ans: 0, why: 'A small periodic force close to a natural frequency of a lightly damped system builds a large amplitude: resonance. The weight of the crowd was not the problem.' },
+    { ic: 5, stem: 'From the reading. Engineers stopped the sway by fitting dampers. In terms of the resonance curve, what did the dampers do?',
+      opts: ['Raised the peak of the curve, so the deck pushes back harder on the walkers', 'Moved the natural frequency of the deck far above the rate of walking', 'Took away the sideways force that the walkers put on the deck', 'Lowered and flattened the peak, so the same crowd gives a much smaller amplitude'], ans: 3, why: 'More damping takes energy out in every cycle, so the amplitude near resonance is far smaller. People still walk across at the same rate.' },
+    { ic: 5, stem: 'From the shaking table. The ground shakes at about 1 Hz. A 10-storey building (natural frequency about 1 Hz) is badly shaken, but the 40-storey tower beside it (about 0.25 Hz) sways much less. Why?',
+      opts: ['The shaking matches the natural frequency of the 10-storey building, but not the tower', 'A short building is always weaker than a tall one, whatever the frequency of the shaking', 'The tower is heavier, so the moving ground cannot make its top sway, however long it shakes', 'The shaking takes longer to reach the top of the tower, and has died away before it arrives'], ans: 0,
+      why: 'Resonance: the building whose natural frequency matches the shaking builds up the largest sway. The tower is being driven at four times its natural frequency, far from its peak.' },
+    { ic: 5, stem: 'From the reading. What does the 660-tonne ball in Taipei 101 do when the tower sways?',
+      opts: ['It makes the top of the tower so heavy that wind and earthquakes cannot move the tower', 'It swings exactly in step with the tower, so the two together sway twice as far as before', 'It swings out of step with the tower, and its dampers take energy out of the motion', 'It raises the natural frequency of the tower above the frequency of any wind or earthquake'], ans: 2,
+      why: 'The ball is tuned to the natural frequency of the tower, so the sway drives it strongly. It moves out of step, pulls back on the tower, and its dampers turn the energy into thermal energy.' }];
+  const host = $('#xtQs'), btn = $('#xtCheck'), out = $('#xtOut'), retry = $('#xtRetry'); let ctl = [];
+  function build() {
+    host.innerHTML = ''; out.hidden = true; out.innerHTML = ''; retry.hidden = true; btn.hidden = false; btn.disabled = true;
+    ctl = QS.map((q, i) => {
+      const d = document.createElement('div'); d.className = 'xt-q';
+      d.innerHTML = `<div class="n">Question ${i + 1}</div><div class="q" style="margin-top:4px"><div class="stem">${q.stem}</div>${q.fig ? '<canvas style="height:190px;max-width:520px;margin-bottom:10px"></canvas>' : ''}<div class="opts ${q.cols === 4 ? 'cols4' : 'cols2'}"></div><div class="fb"></div></div>`;
+      host.appendChild(d); if (q.fig) fit(d.querySelector('canvas'), q.fig);
+      let idx = (q.opts || q.draws).map((_, k) => k); if (!q.fixed) idx = shuffle(idx);
+      const m = mc(d.querySelector('.opts'), idx.map(k => q.draws ? { v: k, draw: q.draws[k], h: 120 } : { v: k, t: q.opts[k] }), () => { btn.disabled = ctl.some(c => c.m.value == null); });
+      return { q, m, fb: d.querySelector('.fb') };
+    });
+  }
+  function mmss(s) { return Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s'; }
+  btn.onclick = () => {
+    const ic = {}; let score = 0; QS.forEach(q => { ic[q.ic] = ic[q.ic] || [0, 0]; ic[q.ic][1]++; });
+    ctl.forEach(c => {
+      const ok = c.m.mark(c.q.ans); c.m.lock(true); if (!ok) c.m.show(c.q.ans); if (ok) { score++; ic[c.q.ic][0]++; }
+      c.fb.className = 'fb ' + (ok ? 'ok' : 'no'); c.fb.innerHTML = (ok ? '✓ Correct. ' : '✗ Not this time. ') + `<span style="font-weight:400;color:#18272B">${c.q.why}</span>`;
+    });
+    S.exit = { score, total: QS.length, ic, n: ((S.exit && S.exit.n) || 0) + 1, at: Date.now() }; save(); paintIcan();
+    let h = `<div class="note info" style="margin-top:18px"><div class="score">${score} out of ${QS.length}</div><div class="xt-res">`;
+    Object.keys(ic).forEach(k => {
+      const cls = grade(ic[k][0], ic[k][1]);
+      h += `<div class="rowr"><span class="badge ${cls}">${GRADE[cls]}</span><span>I can ${IC[k]} <span class="small">(${ic[k][0]} of ${ic[k][1]})</span></span>${cls !== 'got' ? '<span class="backs">' + IC_BACK[k].map(b => `<a href="#${b[0]}">Go back to “${b[1]}”</a>`).join('') + '</span>' : ''}</div>`;
+    });
+    h += '</div>';
+    const rows = steps.filter(s => S.t[s.id]).map(s => `<tr><td>${s.i + 1}. ${s.title}</td><td>${mmss(S.t[s.id])}</td></tr>`).join('');
+    if (rows) h += `<p style="margin-top:14px"><b>Time you spent on each section</b></p><table class="times">${rows}</table>`;
+    h += '<p class="small" style="margin-top:10px">This stays on this device. Show this screen to your teacher if asked.</p></div>';
+    out.innerHTML = h; out.hidden = false; btn.hidden = true; retry.hidden = false;
+    out.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'nearest' });
+  };
+  retry.onclick = () => { build(); $('#s-exit').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); };
+  build();
+};
+
+/* ---------- start ---------- */
+$('#resetAll').onclick = () => { if (confirm('Clear your progress on this device and start again?')) { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } location.href = location.pathname; } };
+if (OPEN_ALL) { $('#teacherNote').hidden = false; }
+render();
+</script>
+</body>
+</html>

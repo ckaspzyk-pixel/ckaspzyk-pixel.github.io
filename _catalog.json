@@ -81,6 +81,17 @@
       "updated": "2026-12-09",
       "source": "Resonance and Damping.html",
       "hidden": false
+    },
+    {
+      "class": "grade-12-physics",
+      "slug": "doppler-effect",
+      "added": "2026-12-11",
+      "title": "Doppler Effect at Low Speeds",
+      "description": "Throw a buzzing ball, drive a dipper across a ripple tank, hear a siren drive past and watch Concorde fly overhead faster than sound. Then use redshift and blueshift to find how fast stars and galaxies move, and finish with a self-marked exit ticket. Progress is saved on your own device.",
+      "unit": "Waves",
+      "updated": "2026-12-11",
+      "source": "Doppler Effect at Low Speeds.html",
+      "hidden": false
     }
   ]
 }

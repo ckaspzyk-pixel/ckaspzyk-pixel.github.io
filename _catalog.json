@@ -92,6 +92,17 @@
       "updated": "2026-12-11",
       "source": "Doppler Effect at Low Speeds.html",
       "hidden": false
+    },
+    {
+      "class": "grade-10-science",
+      "slug": "acids-and-bases-apothecary",
+      "added": "2026-12-14",
+      "title": "The Apothecary of Unknown Solutions",
+      "description": "A fire burned every label in Master Orrin's potion shop. Learn the signs from three known samples, then test ten unlabelled potions with litmus, a conductivity lamp, magnesium and carbonate, and judge each one acid, base or neither. Break the seal to check your answers, then use the Lens of Seeing to watch the ions that cause each result.",
+      "unit": "Chemistry",
+      "updated": "2026-12-14",
+      "source": "Acids and Bases Apothecary.html",
+      "hidden": false
     }
   ]
 }

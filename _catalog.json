@@ -103,6 +103,94 @@
       "updated": "2026-12-14",
       "source": "Acids and Bases Apothecary.html",
       "hidden": false
+    },
+    {
+      "class": "grade-12-physics",
+      "slug": "c5-2-doppler-effect-for-sound",
+      "added": "2026-12-15",
+      "title": "C5.2 Doppler Effect for Sound (HL)",
+      "description": "Derive the Doppler formulas for a moving source and a moving observer, then use them on real problems. Find out why they fail for very fast light sources. Your work is saved on your own device.",
+      "unit": "Waves",
+      "updated": "2026-12-15",
+      "source": "C5.2-Doppler-Effect-for-Sound.html",
+      "hidden": false
+    },
+    {
+      "class": "grade-12-physics",
+      "slug": "c3-review",
+      "added": "2026-12-15",
+      "title": "C.3 Review: Wave Phenomena",
+      "description": "Review questions for topic C.3 at your own level. Check your answers as you go and see worked solutions. Your work is saved on your own device.",
+      "unit": "Waves",
+      "updated": "2026-12-15",
+      "source": "C3-Review.html",
+      "hidden": false
+    },
+    {
+      "class": "grade-12-physics",
+      "slug": "c4-review",
+      "added": "2026-12-15",
+      "title": "C.4 Review: Standing Waves and Resonance",
+      "description": "Review questions for topic C.4 at your own level. Check your answers as you go and see worked solutions. Your work is saved on your own device.",
+      "unit": "Waves",
+      "updated": "2026-12-15",
+      "source": "C4-Review.html",
+      "hidden": false
+    },
+    {
+      "class": "grade-12-physics",
+      "slug": "c5-review",
+      "added": "2026-12-15",
+      "title": "C.5 Review: Doppler Effect",
+      "description": "Review questions for topic C.5 at your own level. Check your answers as you go and see worked solutions. Your work is saved on your own device.",
+      "unit": "Waves",
+      "updated": "2026-12-15",
+      "source": "C5-Review.html",
+      "hidden": false
+    },
+    {
+      "class": "grade-11-physics",
+      "slug": "a2-6-momentum-and-impulse",
+      "added": "2026-12-15",
+      "title": "A2.6 Momentum and Impulse",
+      "description": "Why a stop that takes longer needs a smaller force. Launch carts, kick a ball, crash a car and drop an egg. Your work is saved on your own device.",
+      "unit": "Energy & Momentum",
+      "updated": "2026-12-15",
+      "source": "A2.6-Momentum-and-Impulse.html",
+      "hidden": false
+    },
+    {
+      "class": "grade-11-physics",
+      "slug": "a2-7-collisions-and-explosions",
+      "added": "2026-12-15",
+      "title": "A2.7 Collisions and Explosions",
+      "description": "What changes and what stays the same when things collide or explode. Collide carts, swing a Newton's cradle, burst a firework and fire a dart into a block. Your work is saved on your own device.",
+      "unit": "Energy & Momentum",
+      "updated": "2026-12-15",
+      "source": "A2.7-Collisions-and-Explosions.html",
+      "hidden": false
+    },
+    {
+      "class": "grade-11-physics",
+      "slug": "a2-momentum-review",
+      "added": "2026-12-15",
+      "title": "Unit 3 Review: A.2 Momentum",
+      "description": "Review questions on momentum, impulse, collisions and explosions at your own level. Check your answers as you go and see worked solutions. Your work is saved on your own device.",
+      "unit": "Energy & Momentum",
+      "updated": "2026-12-15",
+      "source": "A2-Momentum-Review.html",
+      "hidden": false
+    },
+    {
+      "class": "grade-11-physics",
+      "slug": "a3-review",
+      "added": "2026-12-15",
+      "title": "Unit 3 Review: A.3 Work, Energy and Power",
+      "description": "Review questions on work, energy and power at your own level. Check your answers as you go and see worked solutions. Your work is saved on your own device.",
+      "unit": "Energy & Momentum",
+      "updated": "2026-12-15",
+      "source": "A3-Review.html",
+      "hidden": false
     }
   ]
 }

@@ -1,10 +1,15 @@
-"""Make the card banner image (preview.webp) for a sim by screenshotting it in headless Chrome.
+"""Make the card banner image (preview.webp) for a sim in headless Chrome.
 
 Usage:  python _tools/preview.py grade-12-physics/my-sim [--root SITE_DIR]
         python _tools/preview.py --all            (every sim in the catalog)
 
-The sim is rendered at 1440x900 with "prefers-reduced-motion" on, so animations that
-build up over time are shown in their finished state, then saved at half size as WebP.
+The banner shows a picture taken from inside the sim. A temporary copy of the sim gets
+_tools/preview_focus.js, which fills the screen with the biggest figure showing when the page
+opens, or else the richest diagram stored in the page's scripts; with neither, the banner is a
+plain screenshot of the top of the page. The published sim is never changed. Pages render with
+"prefers-reduced-motion" on, so animations are shown in their finished state. Banners are 960x540.
+
+A hand-made banner page _tools/banners/<slug>.html (1280x720) is used instead when it exists.
 A teacher-supplied image can be used instead: add_sim.py --preview picture.png
 (it is copied as-is to preview.<ext>).
 """
@@ -16,6 +21,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 PREVIEW_NAMES = ("preview.webp", "preview.png", "preview.jpg")
@@ -28,6 +34,13 @@ BROWSERS = [
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
     "google-chrome", "chromium", "chromium-browser",
 ]
+
+
+TOOLS = Path(__file__).resolve().parent
+FOCUS_JS = TOOLS / "preview_focus.js"
+BANNERS = TOOLS / "banners"
+SIM_VIEW = (960, 540, 1.0)       # window width, height, device scale -> a 960x540 banner
+BANNER_VIEW = (1280, 720, 0.75)  # hand-made banner pages are laid out at 1280x720
 
 
 class PreviewError(Exception):
@@ -51,19 +64,47 @@ def existing_preview(sim_dir: Path) -> str | None:
     return next((n for n in PREVIEW_NAMES if n in names), None)
 
 
-def capture(sim_html: Path, out: Path, browser: str | None = None, timeout: int = 120) -> Path:
-    """Screenshot sim_html into out (.webp). Raises PreviewError if it cannot."""
+def remove_tree(path: str, tries: int = 10) -> None:
+    """Delete a temporary folder. Chrome's helper processes may still be closing files for a moment, so retry."""
+    for _ in range(tries):
+        shutil.rmtree(path, ignore_errors=True)
+        if not os.path.exists(path):
+            return
+        time.sleep(0.5)
+
+
+def inject_focus(html: str, script: str) -> str:
+    """Return html with <script>script</script> placed before the last </body> (or at the end)."""
+    tag = "<script>\n" + script.replace("</script", "<\\/script") + "\n</script>\n"
+    i = html.lower().rfind("</body>")
+    return html + tag if i < 0 else html[:i] + tag + html[i:]
+
+
+def capture(sim_html: Path, out: Path, browser: str | None = None, timeout: int = 120,
+            focus: bool = False, view: tuple = SIM_VIEW) -> Path:
+    """Screenshot sim_html into out (.webp). With focus, fill the screen with a figure from the page first.
+    Raises PreviewError if it cannot."""
     browser = browser or find_browser()
     if not browser:
         raise PreviewError("no Chrome/Edge found for screenshots")
-    with tempfile.TemporaryDirectory() as tmp:
+    tmp = tempfile.mkdtemp(prefix="sim-preview-")
+    try:
+        page = sim_html
+        if focus:
+            page = Path(tmp) / "page.html"
+            html = sim_html.read_text(encoding="utf-8", errors="surrogateescape")
+            page.write_text(inject_focus(html, FOCUS_JS.read_text(encoding="utf-8")),
+                            encoding="utf-8", errors="surrogateescape")
         shot = Path(tmp) / "shot.webp"
-        cmd = [browser, "--headless=new", "--hide-scrollbars", "--window-size=1440,900",
-               "--force-device-scale-factor=0.5", "--virtual-time-budget=8000",
+        w, h, scale = view
+        cmd = [browser, "--headless=new", "--hide-scrollbars", f"--window-size={w},{h}",
+               f"--force-device-scale-factor={scale}", f"--virtual-time-budget={15000 if focus else 8000}",
                "--force-prefers-reduced-motion", "--no-first-run", "--no-default-browser-check",
-               f"--user-data-dir={Path(tmp) / 'profile'}", f"--screenshot={shot}", sim_html.resolve().as_uri()]
+               f"--user-data-dir={Path(tmp) / 'profile'}", f"--screenshot={shot}", page.resolve().as_uri()]
         try:
-            subprocess.run(cmd, capture_output=True, timeout=timeout)
+            # Chrome leaves ~25 MB of its own temp files per run: keep them in tmp so they are deleted below.
+            env = dict(os.environ, TMP=tmp, TEMP=tmp, TMPDIR=tmp)
+            subprocess.run(cmd, capture_output=True, timeout=timeout, env=env)
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise PreviewError(f"browser failed: {exc}")
         if not shot.is_file() or shot.stat().st_size < 1000:
@@ -72,6 +113,8 @@ def capture(sim_html: Path, out: Path, browser: str | None = None, timeout: int 
         tmp_out = out.with_name(out.name + ".tmp")
         shutil.copyfile(shot, tmp_out)
         os.replace(tmp_out, out)
+    finally:
+        remove_tree(tmp)
     return out
 
 
@@ -87,7 +130,11 @@ def set_preview(sim_dir: Path, image: Path | None = None, browser: str | None = 
         os.replace(tmp_out, sim_dir / name)
     else:
         name = "preview.webp"
-        capture(sim_dir / "index.html", sim_dir / name, browser)
+        custom = BANNERS / f"{sim_dir.name}.html"
+        if custom.is_file():
+            capture(custom, sim_dir / name, browser, view=BANNER_VIEW)
+        else:
+            capture(sim_dir / "index.html", sim_dir / name, browser, focus=True)
     for other in PREVIEW_NAMES:          # only one preview per sim
         if other != name and (sim_dir / other).exists():
             (sim_dir / other).unlink()

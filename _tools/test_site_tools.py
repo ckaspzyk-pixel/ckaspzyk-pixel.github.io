@@ -19,12 +19,12 @@ SIM = "<!DOCTYPE html><html><head><title>Projectile Motion</title>" \
       "<meta name=\"description\" content=\"Launch a ball &amp; watch it fly.\"></head><body><canvas></canvas></body></html>"
 
 
-def fake_capture(sim_html, out, browser=None, timeout=120):
+def fake_capture(sim_html, out, browser=None, timeout=120, **kw):
     out.write_bytes(b"RIFF" + b"\0" * 2000)
     return out
 
 
-def failing_capture(sim_html, out, browser=None, timeout=120):
+def failing_capture(sim_html, out, browser=None, timeout=120, **kw):
     raise preview.PreviewError("no Chrome/Edge found for screenshots")
 
 
@@ -398,6 +398,46 @@ class PreviewTests(SiteTestCase):
         r = add_sim.add_sim(self.drop("grade-12-physics", "lab.html"), self.root, preview=img, today="2026-11-30")
         self.assertIsNone(r["preview"])
         self.assertIn('href="lab/"', self.page())
+
+    def _record_captures(self):
+        calls = []
+
+        def recording_capture(sim_html, out, browser=None, timeout=120, **kw):
+            calls.append((Path(sim_html), kw))
+            return fake_capture(sim_html, out)
+        preview.capture = recording_capture
+        return calls
+
+    def test_sim_banner_uses_figure_focus(self):
+        calls = self._record_captures()
+        add_sim.add_sim(self.drop("grade-12-physics", "lab.html"), self.root, today="2026-11-30")
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][0].name, "index.html")
+        self.assertTrue(calls[0][1].get("focus"))
+
+    def test_hand_made_banner_page_used_when_present(self):
+        calls = self._record_captures()
+        custom = preview.BANNERS / "zz-test-only-banner.html"
+        custom.write_text("<html><body>banner</body></html>", encoding="utf-8")
+        self.addCleanup(custom.unlink)
+        add_sim.add_sim(self.drop("grade-12-physics", "lab.html"), self.root, slug="zz-test-only-banner", today="2026-11-30")
+        self.assertEqual(calls[0][0], custom)
+        self.assertFalse(calls[0][1].get("focus"))
+        self.assertEqual(calls[0][1].get("view"), preview.BANNER_VIEW)
+
+
+class FocusScriptTests(unittest.TestCase):
+    def test_inject_goes_before_last_body_close(self):
+        out = preview.inject_focus("<html><BODY><p>a</p></BODY></html>", "run()")
+        self.assertTrue(out.endswith("<script>\nrun()\n</script>\n</BODY></html>"))
+
+    def test_inject_appends_without_body_and_escapes_script_close(self):
+        out = preview.inject_focus("<p>a</p>", "x = '</script>'")
+        self.assertEqual(out, "<p>a</p><script>\nx = '<\\/script>'\n</script>\n")
+
+    def test_focus_script_ships_with_tools(self):
+        self.assertTrue(preview.FOCUS_JS.is_file())
+        self.assertIn("data-banner-focus", preview.FOCUS_JS.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

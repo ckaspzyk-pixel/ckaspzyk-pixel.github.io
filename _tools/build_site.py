@@ -177,6 +177,13 @@ def page(title: str, body: str, theme: str = "", css_href: str = "assets/site.cs
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         f"<title>{esc(title)}</title>{meta_desc}\n"
         f'<link rel="stylesheet" href="{css_href}">\n'
+        # installable on a phone (Add to Home Screen / Install app): manifest.json and assets/app/ at the site root
+        '<link rel="manifest" href="/manifest.json">\n'
+        '<meta name="theme-color" content="#4f46e5">\n'
+        '<link rel="icon" type="image/png" sizes="192x192" href="/assets/app/icon-192.png">\n'
+        '<link rel="apple-touch-icon" href="/assets/app/icon-180.png">\n'
+        '<meta name="mobile-web-app-capable" content="yes">\n'
+        '<meta name="apple-mobile-web-app-title" content="Science Sims">\n'
         f"</head>\n<body{cls}>\n{body}\n</body>\n</html>\n"
     )
 

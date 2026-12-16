@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Case 09: The Unknown Acid · Titration Practice</title>
+<meta name="claude:search" content="An interactive acid-base titration practice lab styled as a forensic evidence case file. Students fill a flask from labelled HCl samples, read a burette, open and close a stopcock, use a stir plate and watch for the phenolphthalein endpoint, then graph their results to find an unknown concentration. Realistic glassware on a pegboard lab bench.">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:wght@400;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#b9b1a0;overflow:hidden;font-family:'Courier Prime','Courier New',monospace;color:#2b2b2b;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#rot{display:none;position:fixed;inset:0;z-index:9;background:#efe6d2;align-items:center;justify-content:center;text-align:center;font:22px 'Special Elite',monospace;padding:30px}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{width:1280px;height:800px;position:relative;transform-origin:center center;flex:none}
+#scene{position:absolute;inset:0;display:block}
+.hand{font-family:Caveat,cursive}
+.tap{cursor:pointer}
+/* reading panel */
+#panel{position:absolute;left:1004px;top:300px;width:256px;background:#f4ecd8;border:1px solid #b9a984;box-shadow:3px 4px 10px rgba(0,0,0,.25);padding:12px 14px 14px}
+#panel h3{margin:0 0 8px;font:700 15px 'Courier Prime';letter-spacing:1px;text-transform:uppercase;border-bottom:1px dashed #b9a984;padding-bottom:6px}
+.row{display:flex;align-items:center;gap:8px;margin:7px 0}
+.row label{width:66px;font-size:14px}
+.row input{width:78px;font:700 18px 'Courier Prime';padding:4px 6px;border:1.5px solid #8f8366;background:#fffdf6;border-radius:3px;text-align:right}
+.row input:disabled{background:#e9e2cf;color:#777;border-color:#c9bfa5}
+.row .u{font-size:14px}
+.row button{margin-left:auto}
+button{font:700 14px 'Courier Prime';border:1.5px solid #7d1b10;background:linear-gradient(#d24a38,#a3271a);color:#fff;border-radius:6px;padding:7px 10px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+button.alt{background:linear-gradient(#fbf8ef,#e2d8bf);color:#2b2b2b;border-color:#a89770}
+button:disabled{opacity:.4;cursor:default;transform:none}
+#msg{min-height:38px;max-height:52px;overflow:hidden;font-size:12.5px;line-height:1.3;margin-top:6px;color:#7d1b10}
+#msg.ok{color:#2f6b2f}
+/* sticky */
+#sticky{position:absolute;left:1010px;top:610px;width:250px;min-height:118px;background:#fff6b8;padding:22px 14px 12px;transform:rotate(1.5deg);box-shadow:3px 5px 10px rgba(0,0,0,.25);font:700 23px/1.12 Caveat,cursive;color:#2b2b2b}
+#sticky:before{content:"";position:absolute;left:50%;top:7px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff7a6a,#a3271a)}
+#sticky b{color:#b3261e}
+/* clipboard table */
+#tbl{position:absolute;left:356px;top:376px;width:252px;border-collapse:collapse;font-size:12.5px}
+#tbl th{font-weight:700;text-align:right;padding:3px 4px;border-bottom:1.5px solid #333;font-size:11.5px}
+#tbl td{text-align:right;padding:3.2px 4px;border-bottom:1px solid #d9d0bb}
+#tbl th:first-child,#tbl td:first-child{text-align:left}
+#tbl tr.cur td{background:#fff3a8}
+#tbl td.void{color:#b3261e;font-weight:700;text-align:center;letter-spacing:2px}
+#solve{position:absolute;left:44px;top:740px;width:560px;display:flex;align-items:center;gap:10px;font-size:14px}
+#solve .txt{flex:1;line-height:1.2;font-size:13px}
+/* modal */
+#veil{position:absolute;inset:0;background:rgba(40,30,15,.45);display:none;align-items:center;justify-content:center}
+#card{width:560px;background:#f4ecd8;border:1px solid #b9a984;box-shadow:0 10px 30px rgba(0,0,0,.4);padding:26px 30px;position:relative}
+#card h2{margin:0 0 10px;font:28px 'Special Elite'}
+#card p{font-size:16px;line-height:1.4;margin:8px 0}
+#card .stamp{position:absolute;right:26px;top:22px;border:3px solid #b3261e;color:#b3261e;font:700 20px 'Courier Prime';letter-spacing:3px;padding:3px 10px;transform:rotate(-7deg)}
+#card .stamp.g{border-color:#2f6b2f;color:#2f6b2f}
+#card .btns{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+</style>
+</head>
+<body>
+<div id="rot">Turn your phone sideways to open the case file ↻</div>
+<div id="wrap"><div id="stage">
+<svg id="scene" viewBox="0 0 1280 800" width="1280" height="800"></svg>
+
+<div id="panel">
+  <h3>Burette reading</h3>
+  <div class="row"><label>Initial</label><input id="vi" inputmode="decimal" autocomplete="off" disabled><span class="u">mL</span><button id="bi" disabled>Log</button></div>
+  <div class="row"><label>Final</label><input id="vf" inputmode="decimal" autocomplete="off" disabled><span class="u">mL</span><button id="bf" disabled>Log</button></div>
+  <div class="row"><label>Used</label><span id="vu" style="font:700 18px 'Courier Prime'">—</span></div>
+  <div id="msg"></div>
+  <div id="stock" style="font-size:12px;color:#555;margin-top:2px"></div>
+  <div class="row" style="margin-top:4px"><button class="alt" id="refill">Refill burette</button><button class="alt" id="rinse" disabled>Empty flask</button></div>
+</div>
+
+<div id="sticky"></div>
+<table id="tbl"></table>
+<div id="solve"><div class="txt" id="solveTxt"></div><button id="solveBtn" disabled>Solve the case</button></div>
+
+<div id="veil"><div id="card"></div></div>
+</div></div>
+
+<script>
+/* ================= data ================= */
+const NAOH=0.20, SAMPLE=10.0;            // mol/L, mL
+const KNOWN=[0.10,0.20,0.30,0.40,0.50,0.60,0.70,0.80];
+let UNKNOWN=Math.round((0.23+Math.random()*0.52)*100)/100;
+const VOID_EXCESS=0.50;                   // mL of NaOH past the endpoint that ruins a run
+const tubes=[{id:'P',label:'P',c:0.35,kind:'practice',status:'',uses:1}]
+  .concat(KNOWN.map((c,i)=>({id:String(i+1),label:'#'+(i+1),c,kind:'known',status:'',uses:1})))
+  .concat([{id:'?',label:'?',c:UNKNOWN,kind:'unknown',status:'',uses:1}]);
+tubes.forEach(t=>{t.left=t.uses;t.log=null});
+
+const S={
+  burette: +(0.1+Math.random()*0.8).toFixed(2), stock:250, // current reading in mL (0 at top)
+  tube:null, Veq:0, added:0, mixed:0, flaskVol:0,
+  cock:0, open:false, fast:true, // cock: 0 closed, 1 drip, 2 stream
+  stir:false, phase:'idle', // idle | read0 | run | read1 | void
+  vi:null, dripT:0, drops:[], voidWhy:'', swirlT:0, stirAng:0,
+  line:{a:{x:0.15,y:38},b:{x:0.75,y:12}}, pin:0.5, solved:false
+};
+
+/* ================= svg helpers ================= */
+const NS='http://www.w3.org/2000/svg';
+const svg=document.getElementById('scene');
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+let defsHTML='';
+function addDef(id,html){if(svg.querySelector('defs')){if(!document.getElementById(id))svg.querySelector('defs').insertAdjacentHTML('beforeend',html)}else defsHTML+=html}
+function lg(id,stops,x2=1,y2=0){addDef(id,`<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops.map(([o,c,a=1])=>`<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</linearGradient>`);return `url(#${id})`}
+function rg(id,stops,cx=.5,cy=.5,r=.5){addDef(id,`<radialGradient id="${id}" cx="${cx}" cy="${cy}" r="${r}">${stops.map(([o,c,a=1])=>`<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</radialGradient>`);return `url(#${id})`}
+const G={
+ glass:lg('glass',[[0,'#5b7a8c',.38],[.12,'#cfe3ec',.14],[.3,'#fff',.05],[.7,'#fff',0],[.88,'#cfe3ec',.16],[1,'#4e6b7c',.48]]),
+ clear:lg('clear',[[0,'#c3d1d8'],[.35,'#eaf2f5'],[.6,'#ffffff'],[1,'#c3d1d8']]),
+ naoh:lg('naoh',[[0,'#bccbd3'],[.35,'#e6f0f4'],[.6,'#fbfdfe'],[1,'#bccbd3']]),
+ shade:lg('shade',[[0,'#fff',0],[.7,'#fff',0],[1,'#000',.14]],0,1),
+ steelV:lg('steelV',[[0,'#7a8388'],[.35,'#f1f3f4'],[1,'#6c757a']]),
+ steelH:lg('steelH',[[0,'#f3f5f6'],[.45,'#c7cdd1'],[1,'#8c959a']],0,1),
+ dark:lg('dark',[[0,'#4a5257'],[1,'#1f2528']],0,1),
+ wall:lg('wall',[[0,'#ddd8cc'],[1,'#c4bcab']],0,1),
+ bench:lg('bench',[[0,'#bb8e60'],[1,'#8b6340']],0,1),
+ bulb:rg('bulb',[[0,'#ff8a73'],[.55,'#d9442b'],[1,'#8f2414']],.35,.3,.75),
+ lens:rg('lens',[[0,'#fff',0],[.85,'#fff',0],[1,'#6f8796',.35]]),
+ btnR:lg('btnR',[[0,'#d24a38'],[1,'#a3271a']],0,1),
+};
+defsHTML+=`<filter id="blur6" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="6"/></filter>
+<filter id="blur3" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3"/></filter>
+<filter id="blur8" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="8"/></filter>
+<filter id="paper"><feTurbulence baseFrequency=".9" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .25 0 0 0 .10 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+<filter id="wood"><feTurbulence type="fractalNoise" baseFrequency=".004 .09" numOctaves="3" seed="7"/><feColorMatrix values="0 0 0 0 .35 0 0 0 0 .22 0 0 0 0 .12 0 0 0 .35 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>`;
+
+/* ================= static scene ================= */
+let H='';
+H+=`<rect width="1280" height="800" fill="${G.wall}"/>`;
+for(let y=96;y<600;y+=36)for(let x=24;x<1280;x+=36)H+=`<circle cx="${x}" cy="${y}" r="3.2" fill="#a59d8c" opacity=".5"/>`;
+H+=`<rect y="600" width="1280" height="200" fill="${G.bench}"/><rect y="600" width="1280" height="200" fill="#fff" filter="url(#wood)"/><rect y="596" width="1280" height="8" fill="#d2a777"/>`;
+// header
+H+=`<rect width="1280" height="64" fill="#efe6d2"/><rect width="1280" height="64" fill="#fff" filter="url(#paper)"/><rect y="62" width="1280" height="3" fill="#a89770"/>`;
+H+=`<text x="28" y="42" font-family="Special Elite,monospace" font-size="28">CASE 09 · The Unknown Acid</text>`;
+H+=`<g transform="translate(560,34) rotate(-4)"><rect x="-74" y="-20" width="148" height="38" rx="3" fill="none" stroke="#b3261e" stroke-width="3"/><text text-anchor="middle" y="9" font-family="Courier Prime" font-weight="700" font-size="22" letter-spacing="3" fill="#b3261e">EVIDENCE</text></g>`;
+H+=`<text id="hdrR" x="1252" y="40" text-anchor="end" font-family="Courier Prime" font-size="17" fill="#555"></text>`;
+
+/* rack */
+const RX=24,RW=592,RT=96,TW=30,TH=150;
+const tx=i=>RX+RW/20+i*RW/10;
+H+=`<ellipse cx="${RX+RW/2}" cy="${RT+TH+16}" rx="${RW/2+16}" ry="10" fill="#000" opacity=".22" filter="url(#blur6)"/>`;
+[RX+4,RX+RW-18].forEach(x=>H+=`<rect x="${x}" y="${RT+40}" width="14" height="${TH-30}" fill="${G.steelV}"/>`);
+H+=`<path d="M${RX-6},${RT+TH+2} h${RW+12} l-10,12 h-${RW-8} z" fill="${lg('plate',[[0,'#d9dee1'],[1,'#8b9499']],0,1)}"/>`;
+tubes.forEach((t,i)=>{const r=TW/2,x=tx(i)-r,bot=RT+TH;defsHTML+=`<clipPath id="tc${i}"><path d="M${x},${RT} L${x},${bot-r} A${r},${r} 0 0 0 ${x+TW},${bot-r} L${x+TW},${RT} Z"/></clipPath>`});
+svg.innerHTML=`<defs>${defsHTML}</defs><g id="static">${H}</g><g id="rack"></g><g id="rackTop"></g><g id="tags"></g><g id="stand"></g><g id="burette"></g><g id="plateG"></g><g id="flaskG"></g><g id="cockG"></g><g id="lensG"></g><g id="board"></g><g id="graph"></g>`;
+const $=id=>document.getElementById(id);
+
+/* rack top bar */
+$('rackTop').innerHTML=`<path d="M${RX-10},${RT+36} h${RW+20} v24 h-${RW+20} z" fill="${G.steelH}"/><rect x="${RX-10}" y="${RT+36}" width="${RW+20}" height="3" fill="#fff" opacity=".8"/><rect x="${RX-10}" y="${RT+58}" width="${RW+20}" height="3" fill="#6b7479"/>`;
+
+function tubeSVG(i,level){
+ const t=tubes[i],r=TW/2,cx=tx(i),x=cx-r,y=RT,bot=RT+TH,path=`M${x},${y} L${x},${bot-r} A${r},${r} 0 0 0 ${x+TW},${bot-r} L${x+TW},${y} Z`;
+ let s=`<g class="tap" data-i="${i}">`;
+ s+=`<rect x="${x-8}" y="${y-14}" width="${TW+16}" height="${TH+60}" fill="#000" opacity="0"/>`;
+ if(level>0){const ly=bot-(TH-8)*level;
+  s+=`<g clip-path="url(#tc${i})"><rect x="${x}" y="${ly}" width="${TW}" height="${bot-ly}" fill="${G.clear}"/><rect x="${x}" y="${ly}" width="${TW}" height="${bot-ly}" fill="${G.shade}"/><ellipse cx="${cx}" cy="${ly}" rx="${r}" ry="${r*.28}" fill="#f6fafb" stroke="#b6c6ce" stroke-width=".8"/></g>`;}
+ s+=`<path d="${path}" fill="${G.glass}" stroke="#6f8796" stroke-opacity=".75" stroke-width="1.3"/>`;
+ s+=`<rect x="${x+TW*.16}" y="${y+8}" width="${TW*.12}" height="${TH-r-20}" rx="2" fill="#fff" opacity=".75"/><rect x="${x+TW*.72}" y="${y+14}" width="${TW*.06}" height="${TH-r-40}" rx="1.5" fill="#fff" opacity=".35"/>`;
+ s+=`<ellipse cx="${cx}" cy="${y}" rx="${r+2}" ry="${r*.3}" fill="none" stroke="#7b929f" stroke-width="2.5"/><ellipse cx="${cx}" cy="${y}" rx="${r+2}" ry="${r*.3}" fill="none" stroke="#fff" stroke-opacity=".7"/>`;
+ return s+'</g>';
+}
+function drawRack(){
+ let s='',tg='';
+ tubes.forEach((t,i)=>{
+  const out=S.tube===t&&S.phase!=='idle';
+  let lvl=t.left?0.55:0.08;
+  if(out&&t.kind!=='practice')lvl=Math.max(.08,lvl);
+  s+=tubeSVG(i,lvl);
+  const cx=tx(i),wide=t.kind!=='known',tw=wide?54:44,rot=[-3,2,-1,3,-2,1,-3,2,0,-2][i];
+  const sub=t.kind==='practice'?'PRACTICE':t.kind==='unknown'?'UNKNOWN':t.c.toFixed(2);
+  tg+=`<g class="tap" data-i="${i}" transform="translate(${cx},${RT+TH+26}) rotate(${rot})"><line x1="0" y1="-10" x2="0" y2="-6" stroke="#8a7a5a"/><path d="M-${tw/2},-6 h${tw} v36 h-${tw} z" fill="${S.tube===t&&S.phase!=='idle'?'#fff3a8':'#f4ecd8'}" stroke="#b9a984"/><circle r="2.5" fill="#fff" stroke="#b9a984"/><text y="13" text-anchor="middle" font-family="Courier Prime" font-weight="700" font-size="13">${t.label}</text><text y="25" text-anchor="middle" font-family="Courier Prime" font-size="${wide?8.5:10}" fill="#555">${sub}${t.kind==='known'?' M':''}</text></g>`;
+  if(t.status==='void')tg+=`<g transform="translate(${cx},${RT+108}) rotate(-8)"><rect x="-25" y="-9" width="50" height="16" fill="#f4ecd8" stroke="#b3261e" stroke-width="1.6"/><text text-anchor="middle" y="4" font-family="Courier Prime" font-weight="700" font-size="10.5" fill="#b3261e">VOID</text></g>`;
+  if(t.status==='done')tg+=`<g transform="translate(${cx},${RT+108}) rotate(-6)"><rect x="-25" y="-9" width="50" height="16" fill="#f4ecd8" stroke="#2f6b2f" stroke-width="1.6"/><text text-anchor="middle" y="4" font-family="Courier Prime" font-weight="700" font-size="10.5" fill="#2f6b2f">LOGGED</text></g>`;
+ });
+ $('rack').innerHTML=s;$('tags').innerHTML=tg;
+ const k=tubes.filter(t=>t.kind==='known'),d=k.filter(t=>t.status==='done').length,v=k.filter(t=>t.status==='void').length;
+ $('hdrR').textContent=`Known samples logged: ${d} / 8`+(v?`   ·   void: ${v}`:'');
+}
+document.getElementById('stage').addEventListener('click',e=>{const g=e.target.closest('[data-i]');if(g)pickTube(+g.dataset.i)});
+
+/* ================= stand, burette, flask, plate ================= */
+const BX=820,BW=26,B0=112,PX_ML=7.4,B50=B0+50*PX_ML,COCKY=B50+36,TIPY=COCKY+44;
+const FX=BX,FTOP=TIPY+6,FBOT=FTOP+118,PLATE=FBOT+5;
+(function stand(){
+ let s='';
+ s+=`<ellipse cx="1010" cy="760" rx="100" ry="12" fill="#000" opacity=".25" filter="url(#blur6)"/>`;
+ s+=`<rect x="935" y="736" width="150" height="26" rx="5" fill="${G.dark}"/><rect x="935" y="736" width="150" height="4" rx="2" fill="#7b858a"/>`;
+ s+=`<rect x="979" y="78" width="12" height="662" fill="${G.steelV}"/>`;
+ // burette clamp
+ s+=`<rect x="${BX+14}" y="150" width="162" height="11" fill="${G.steelH}"/><rect x="${BX-20}" y="142" width="40" height="26" rx="6" fill="${G.dark}"/><rect x="972" y="143" width="26" height="26" rx="4" fill="${G.dark}"/>`;
+ $('stand').innerHTML=s;
+ // plate
+ let p=`<ellipse cx="${FX+6}" cy="${PLATE+52}" rx="120" ry="12" fill="#000" opacity=".28" filter="url(#blur6)"/>`;
+ p+=`<path d="M${FX-105},${PLATE} h210 l10,44 h-230 z" fill="${lg('plateBody',[[0,'#f2f2ee'],[1,'#bdbdb5']],0,1)}" stroke="#9a9a92"/>`;
+ p+=`<rect x="${FX-108}" y="${PLATE-6}" width="216" height="10" rx="4" fill="${lg('plateTop',[[0,'#dfe3e4'],[1,'#a5adb1']],0,1)}"/>`;
+ p+=`<g id="knob" class="tap"><rect x="${FX+30}" y="${PLATE+8}" width="96" height="40" fill="#000" opacity="0"/><circle cx="${FX+80}" cy="${PLATE+26}" r="13" fill="${G.dark}"/><rect id="knobMark" x="${FX+78.5}" y="${PLATE+14}" width="3" height="10" fill="#fff"/><circle id="led" cx="${FX+50}" cy="${PLATE+26}" r="4.5" fill="#5a3a3a"/></g>`;
+ p+=`<text x="${FX-92}" y="${PLATE+31}" font-family="Courier Prime" font-weight="700" font-size="11" fill="#555">STIRRER:</text><text id="stirTxt" x="${FX-30}" y="${PLATE+31}" font-family="Courier Prime" font-weight="700" font-size="11" fill="#555">OFF</text><text x="${FX+38}" y="${PLATE+31}" text-anchor="end" font-family="Caveat" font-weight="700" font-size="15" fill="#555">tap</text>`;
+ $('plateG').innerHTML=p;
+ $('knob').addEventListener('click',()=>{S.stir=!S.stir;applyStir();hint()});
+ function applyStir(){$('led').setAttribute('fill',S.stir?'#3cff6a':'#5a3a3a');$('knobMark').setAttribute('transform',S.stir?`rotate(120 ${FX+80} ${PLATE+26})`:'');$('stirTxt').textContent=S.stir?'ON':'OFF'}
+ window.applyStir=applyStir;
+})();
+
+function drawBurette(){
+ const x=BX-BW/2,lev=B0+S.burette*PX_ML;let s='';
+ defsHTML.includes('bclip')||0;
+ s+=`<clipPath id="bclip"><rect x="${x}" y="70" width="${BW}" height="${B50+18-70}"/></clipPath>`;
+ // liquid
+ if(S.burette<50.5){
+  s+=`<g clip-path="url(#bclip)"><rect x="${x}" y="${lev}" width="${BW}" height="${B50+18-lev}" fill="${G.naoh}"/><path d="M${x},${lev-3} Q${BX},${lev+5} ${x+BW},${lev-3} L${x+BW},${lev+4} L${x},${lev+4}Z" fill="#9fb3bf" opacity=".55"/></g>`;
+ }
+ // glass tube
+ s+=`<rect x="${x}" y="70" width="${BW}" height="${B50+18-70}" fill="${G.glass}" stroke="#6f8796" stroke-opacity=".8" stroke-width="1.3"/>`;
+ s+=`<rect x="${x+4}" y="76" width="3.5" height="${B50-70}" rx="1.5" fill="#fff" opacity=".8"/>`;
+ // taper to stopcock
+ s+=`<path d="M${x},${B50+18} L${BX-5},${COCKY-8} L${BX+5},${COCKY-8} L${x+BW},${B50+18}Z" fill="${S.burette<50.5?'#e6eff3':'#fff'}" fill-opacity=".9" stroke="#6f8796" stroke-width="1.2"/>`;
+ // tip
+ s+=`<path d="M${BX-4},${COCKY+8} L${BX-2},${TIPY} L${BX+2},${TIPY} L${BX+4},${COCKY+8}Z" fill="#e6eff3" stroke="#6f8796" stroke-width="1.1"/>`;
+ // scale
+ for(let m=0;m<=50;m++){const y=B0+m*PX_ML,L=m%5===0?12:6;s+=`<line x1="${x+BW-L}" y1="${y}" x2="${x+BW}" y2="${y}" stroke="#333" stroke-width="${m%5===0?1.2:.8}"/>`;if(m%5===0)s+=`<text x="${x+BW-14}" y="${y+3.5}" text-anchor="end" font-family="Courier Prime" font-size="9" fill="#333">${m}</text>`;}
+ s+=`<ellipse cx="${BX}" cy="70" rx="${BW/2+2}" ry="4" fill="none" stroke="#7b929f" stroke-width="2.5"/>`;
+ s+=`<text x="${x-10}" y="92" text-anchor="end" font-family="Courier Prime" font-weight="700" font-size="13">NaOH</text><text x="${x-10}" y="106" text-anchor="end" font-family="Courier Prime" font-size="11" fill="#555">0.20 M</text>`;
+ $('burette').innerHTML=s;
+}
+function drawCock(){
+ const ang=[90,45,0][S.cock];
+ let s=`<g id="cock" class="tap"><rect x="${BX-40}" y="${COCKY-34}" width="80" height="66" fill="#000" opacity="0"/>`;
+ s+=`<rect x="${BX-13}" y="${COCKY-10}" width="26" height="20" rx="4" fill="${lg('cockBody',[[0,'#f6f6f2'],[1,'#b9b9b0']],0,1)}" stroke="#8f8f86"/>`;
+ s+=`<g transform="rotate(${ang} ${BX} ${COCKY})"><rect x="${BX-5}" y="${COCKY-30}" width="10" height="60" rx="5" fill="${G.btnR}" stroke="#7d1b10"/><circle cx="${BX}" cy="${COCKY}" r="7" fill="#f2c94c" stroke="#8a6d10"/></g>`;
+ s+=`<text x="${BX+40}" y="${COCKY-6}" font-family="Courier Prime" font-weight="700" font-size="13" fill="${S.cock?'#b3261e':'#2b2b2b'}">${S.cock?'OPEN':'CLOSED'}</text><text x="${BX+40}" y="${COCKY+12}" font-family="Caveat" font-weight="700" font-size="18" fill="#2b2b2b" opacity=".75">tap to turn</text></g>`;
+ // flow selector
+ s+=`<g id="flow" class="tap" transform="translate(${BX-150},${COCKY-17})"><rect width="100" height="34" rx="17" fill="#efe6d2" stroke="#a89770"/><rect x="${S.fast?50:2}" y="2" width="48" height="30" rx="15" fill="${S.fast?'#f9c6b9':'#fff3a8'}" stroke="#a89770"/><text x="26" y="22" text-anchor="middle" font-family="Courier Prime" font-weight="700" font-size="12">SLOW</text><text x="75" y="22" text-anchor="middle" font-family="Courier Prime" font-weight="700" font-size="12" fill="${S.fast?'#b3261e':'#2b2b2b'}">FAST</text><text x="50" y="-6" text-anchor="middle" font-family="Courier Prime" font-size="11" fill="#555">flow</text></g>`;
+ $('cockG').innerHTML=s;
+ $('cock').addEventListener('click',tapCock);
+ $('flow').addEventListener('click',()=>{S.fast=!S.fast;if(S.open)S.cock=S.fast?2:1;drawCock();hint()});
+}
+// flask shape
+const fpath=(()=>{const nt=FTOP,nb=FTOP+34,bw=86,nw=16;return `M${FX-nw},${nt} L${FX-nw},${nb} L${FX-bw+6},${FBOT-8} Q${FX-bw},${FBOT} ${FX-bw+10},${FBOT} L${FX+bw-10},${FBOT} Q${FX+bw},${FBOT} ${FX+bw-6},${FBOT-8} L${FX+nw},${nb} L${FX+nw},${nt} Z`})();
+svg.querySelector('defs').insertAdjacentHTML('beforeend',`<clipPath id="fclip"><path d="${fpath}"/></clipPath>`);
+function flaskLevel(v){ // v mL total → y
+ return FBOT-2-v*1.6;
+}
+function drawFlask(){
+ const v=S.flaskVol,ly=flaskLevel(v),pink=pinkAlpha(),loc=localAlpha();
+ const rot=S.swirlT>0?Math.sin(S.swirlT*22)*3.5:0;
+ let s=`<g transform="rotate(${rot} ${FX} ${FBOT})">`;
+ s+=`<ellipse cx="${FX+4}" cy="${FBOT+2}" rx="86" ry="7" fill="#000" opacity=".22" filter="url(#blur3)"/>`;
+ if(v>0){
+  const dip=S.stir?7:0;
+  s+=`<g clip-path="url(#fclip)"><rect x="${FX-80}" y="${ly}" width="160" height="${FBOT-ly+2}" fill="${G.clear}"/>`;
+  if(pink>0)s+=`<rect x="${FX-80}" y="${ly}" width="160" height="${FBOT-ly+2}" fill="${pinkCol(pink)}" opacity="${Math.min(1,.25+pink)}"/>`;
+  if(loc>0.01)s+=`<ellipse cx="${FX+2}" cy="${ly+14}" rx="${20+16*loc}" ry="${8+5*loc}" fill="#ec5f9f" opacity="${Math.min(.85,loc)}" filter="url(#blur3)"/>`;
+  s+=`<rect x="${FX-80}" y="${ly}" width="160" height="${FBOT-ly+2}" fill="${G.shade}"/>`;
+  s+=`<path d="M${FX-80},${ly} Q${FX},${ly+dip*2} ${FX+80},${ly} L${FX+80},${ly-6} L${FX-80},${ly-6}Z" fill="#fff" opacity=".5"/>`;
+  s+=`<ellipse cx="${FX}" cy="${ly+dip}" rx="60" ry="3.5" fill="#fff" opacity=".45"/>`;
+  // stir bar
+  const sx=Math.cos(S.stirAng)*16;
+  s+=`<rect x="${FX-Math.abs(sx)}" y="${FBOT-9}" width="${Math.max(6,2*Math.abs(sx))}" height="6" rx="3" fill="#f8f8f8" stroke="#888" stroke-width=".8"/>`;
+  s+=`</g>`;
+ } else {
+  s+=`<rect x="${FX-14}" y="${FBOT-9}" width="28" height="6" rx="3" fill="#f8f8f8" stroke="#888" stroke-width=".8"/>`;
+ }
+ s+=`<path d="${fpath}" fill="${G.glass}" stroke="#6f8796" stroke-opacity=".8" stroke-width="1.4"/>`;
+ s+=`<path d="M${FX-11},${FTOP+36} L${FX-62},${FBOT-16}" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>`;
+ s+=`<ellipse cx="${FX}" cy="${FTOP}" rx="17" ry="4" fill="none" stroke="#7b929f" stroke-width="2.5"/>`;
+ s+=`</g>`;
+ // drops
+ S.drops.forEach(d=>s+=`<path d="M${BX},${d.y-6} C${BX-4},${d.y} ${BX-4},${d.y+5} ${BX},${d.y+5} C${BX+4},${d.y+5} ${BX+4},${d.y} ${BX},${d.y-6}Z" fill="#e3f0f6" stroke="#7d9aab" stroke-width=".8"/>`);
+ if(S.cock===2&&S.burette<50&&S.phase==='run')s+=`<rect x="${BX-1.6}" y="${TIPY}" width="3.2" height="${ly-TIPY}" fill="#d8e7ee" stroke="#9db2bf" stroke-width=".5"/>`;
+ // void stamp
+ if(S.over&&S.flaskVol>0&&S.phase!=='void')s+=`<g transform="translate(${FX},${FTOP+52}) rotate(-10)"><rect x="-78" y="-18" width="156" height="34" fill="#f4ecd8" fill-opacity=".88" stroke="#c0601a" stroke-width="3"/><text text-anchor="middle" y="8" font-family="Courier Prime" font-weight="700" font-size="20" letter-spacing="3" fill="#c0601a">OVERSHOT</text></g>`;
+ if(S.phase==='void')s+=`<g transform="translate(${FX},${FTOP+52}) rotate(-12)"><rect x="-62" y="-20" width="124" height="38" fill="#f4ecd8" fill-opacity=".85" stroke="#b3261e" stroke-width="3"/><text text-anchor="middle" y="10" font-family="Courier Prime" font-weight="700" font-size="26" letter-spacing="4" fill="#b3261e">VOID</text></g>`;
+ // swirl button
+ s+=`<g id="swirl" class="tap" transform="translate(${FX-196},${FBOT-20})"><rect y="3" width="96" height="40" rx="8" fill="#000" opacity=".22"/><rect width="96" height="40" rx="8" fill="${lg('swb',[[0,'#fbf8ef'],[1,'#e2d8bf']],0,1)}" stroke="#a89770"/><text x="48" y="26" text-anchor="middle" font-family="Courier Prime" font-weight="700" font-size="15">SWIRL ↻</text></g>`;
+ $('flaskG').innerHTML=s;
+}
+document.getElementById('stage').addEventListener('click',e=>{if(e.target.closest('#swirl'))swirl()});
+
+/* magnifier */
+const LX=1112,LY=166,LR=88;
+function drawLens(){
+ const r=S.burette,ppm=58,lev=B0+r*PX_ML;
+ let s=`<line x1="${BX+BW/2+2}" y1="${lev}" x2="${LX-LR+6}" y2="${LY}" stroke="#555" stroke-width="1.2" stroke-dasharray="4 3"/><circle cx="${BX}" cy="${lev}" r="${BW/2+6}" fill="none" stroke="#555" stroke-width="1.5"/>`;
+ s+=`<clipPath id="lclip"><circle cx="${LX}" cy="${LY}" r="${LR}"/></clipPath><g clip-path="url(#lclip)">`;
+ s+=`<rect x="${LX-LR}" y="${LY-LR}" width="${2*LR}" height="${2*LR}" fill="#f3f7f9"/>`;
+ // liquid below meniscus: reading increases downward
+ if(S.burette<50.5){
+  s+=`<rect x="${LX-LR}" y="${LY}" width="${2*LR}" height="${LR}" fill="#dde9ef"/>`;
+  s+=`<path d="M${LX-LR},${LY-16} Q${LX},${LY+16} ${LX+LR},${LY-16} L${LX+LR},${LY+5} Q${LX},${LY+30} ${LX-LR},${LY+5}Z" fill="#dde9ef"/>`;
+  s+=`<path d="M${LX-LR},${LY-16} Q${LX},${LY+16} ${LX+LR},${LY-16}" fill="none" stroke="#5f7f90" stroke-width="2.5"/>`;
+ }
+ const lo=Math.floor((r-1.8)*10),hi=Math.ceil((r+1.8)*10);
+ for(let k=lo;k<=hi;k++){if(k<0||k>500)continue;const m=k/10,y=LY+(m-r)*ppm,major=k%10===0,mid=k%5===0;
+  const L=major?44:mid?30:18;s+=`<line x1="${LX-L/2-10}" y1="${y}" x2="${LX+L/2-10}" y2="${y}" stroke="#222" stroke-width="${major?2:1.2}"/>`;
+  if(major)s+=`<text x="${LX+24}" y="${y+6}" font-family="Courier Prime" font-weight="700" font-size="17" fill="#222">${m}</text>`;}
+ s+=`</g><circle cx="${LX}" cy="${LY}" r="${LR}" fill="${G.lens}" stroke="#2b3235" stroke-width="9"/><circle cx="${LX}" cy="${LY}" r="${LR+4}" fill="none" stroke="#7b858a" stroke-width="2"/>`;
+ s+=`<path d="M${LX-56},${LY-58} A80,80 0 0 1 ${LX-8},${LY-80}" stroke="#fff" stroke-width="5" fill="none" opacity=".6" stroke-linecap="round"/>`;
+ s+=`<text x="${LX}" y="${LY+LR+24}" text-anchor="middle" font-family="Courier Prime" font-size="12" fill="#444">read the bottom of the curve</text>`;
+ $('lensG').innerHTML=s;
+}
+
+/* ================= chemistry ================= */
+function excess(){return S.mixed-S.Veq}
+function pinkAlpha(){if(!S.tube)return 0;const e=excess();if(e<=0)return 0;return Math.min(.95,.12+e*1.3)}
+function pinkCol(a){return a>.6?'#c8247f':a>.35?'#e2559c':'#f28dbd'}
+function localAlpha(){if(!S.tube||S.flaskVol===0)return 0;const u=S.added-S.mixed;if(u<=0.002)return 0;const f=Math.min(1,S.mixed/S.Veq);return Math.min(1,u/0.25)*(0.35+0.65*Math.pow(f,5))}
+
+/* ================= interactions ================= */
+const msg=(t,ok)=>{const m=$('msg');m.textContent=t||'';m.className=ok?'ok':''};
+function pickTube(i){
+ const t=tubes[i];
+ if(S.phase!=='idle'){msg('Finish or empty the flask before choosing a new sample.');return}
+ const nm=t.kind==='practice'?'The practice sample':t.kind==='unknown'?'The unknown':t.label;
+ if(t.left<=0){msg(t.status==='void'?`${nm} is used up. No redos, just like in the real lab.`:`${nm} is already used up. No redos.`);return}
+ if(t.kind==='unknown'){
+  if(tubes.filter(x=>x.kind==='known'&&x.status==='done').length<4){msg('Log at least 4 known samples first, so you have a graph to compare with.');return}
+ }
+ S.tube=t;t.left=0;
+ S.Veq=SAMPLE*t.c/NAOH*(1+(Math.random()-.5)*0.006);
+ S.added=0;S.mixed=0;S.vi=null;S.over=false;S.phase='read0';S.flaskVol=0;
+ // pour animation
+ const st=performance.now();(function pour(n){const k=Math.min(1,(n-st)/700);S.flaskVol=SAMPLE*k;if(k<1)requestAnimationFrame(pour)})(st);
+ $('vi').value='';$('vf').value='';$('vu').textContent='—';
+ msg(`10.0 mL of ${t.kind==='unknown'?'the unknown':t.kind==='practice'?'the practice acid':t.label+' ('+t.c.toFixed(2)+' M HCl)'} poured in, with 2 drops of phenolphthalein.`,true);
+ setInputs();drawRack();drawTable();hint();
+}
+function setInputs(){
+ $('vi').disabled=$('bi').disabled=S.phase!=='read0';
+ $('vf').disabled=$('bf').disabled=!(S.phase==='run'&&S.cock===0&&S.added>0);
+ $('rinse').disabled=S.phase==='idle';
+ $('refill').disabled=!(S.phase==='idle'||S.phase==='read0');
+}
+function readOK(v){return Math.abs(v-S.burette)<=0.1+1e-9}
+function parse(id){const v=parseFloat(String($(id).value).replace(',','.'));return isNaN(v)?null:v}
+$('bi').onclick=()=>{const v=parse('vi');if(v===null){msg('Type the reading first.');return}
+ if(!readOK(v)){msg(Math.abs(v-S.burette)>5?'Check the magnifier: the scale counts DOWN the burette, 0 at the top.':'Not quite. Read the bottom of the curve, to one decimal place.');return}
+ S.vi=v;S.phase='run';msg(`Initial reading logged: ${v.toFixed(1)} mL. Tap the stopcock to open it.`,true);setInputs();hint()};
+$('bf').onclick=()=>{const v=parse('vf');if(v===null){msg('Type the reading first.');return}
+ if(!readOK(v)){msg('Not quite. Read the bottom of the curve in the magnifier, to one decimal place.');return}
+ const e=excess(),u=S.added-S.mixed;
+ if(e<=0){msg(u>0.02?'That pink is fading. Stir or swirl, then look again.':'Still clear, so there is still acid left to neutralize. Keep adding NaOH.');$('vf').value='';return}
+ const used=+(v-S.vi).toFixed(1);
+ finishRun(used,v);
+};
+$('vi').addEventListener('keydown',e=>{if(e.key==='Enter')$('bi').click()});
+$('vf').addEventListener('keydown',e=>{if(e.key==='Enter')$('bf').click()});
+$('refill').onclick=()=>{const target=+(0.1+Math.random()*0.8).toFixed(2),need=S.burette-target;
+ if(need<=0.5){msg('The burette is already full.');return}
+ if(S.stock<=0){msg('The NaOH bottle is empty. No more refills.');return}
+ const give=Math.min(need,S.stock);S.stock=+(S.stock-give).toFixed(1);S.burette=+(S.burette-give).toFixed(2);
+ msg(`Burette refilled. Read the new level: it is never exactly 0.0.`,true);if(S.phase==='read0')$('vi').value='';updStock();hint()};
+function updStock(){$('stock').textContent=`NaOH bottle: ${Math.round(S.stock)} mL left`}
+$('rinse').onclick=()=>{
+ if(S.phase==='run'||S.phase==='read0'){S.tube.status='void';S.tube.log={void:true}}
+ emptyFlask();
+};
+function emptyFlask(){S.phase='idle';S.flaskVol=0;S.added=S.mixed=0;S.cock=0;S.open=false;S.tube=null;S.drops=[];drawCock();setInputs();drawRack();drawTable();drawGraph();hint()}
+function tapCock(){
+ if(S.phase==='idle'){msg('Choose a sample from the rack first.');return}
+ if(S.phase==='read0'){msg('Log the initial burette reading before you open the stopcock.');return}
+ if(S.phase!=='run')return;
+ S.open=!S.open;S.cock=S.open?(S.fast?2:1):0;drawCock();setInputs();hint();
+}
+function swirl(){if(S.flaskVol<=0)return;S.swirlT=0.6;S.mixed=S.added}
+function finishRun(used,vf){
+ const t=S.tube;
+ if(t.kind==='practice'){t.status='done';t.log={vi:S.vi,vf,used,over:S.over};msg(S.over?`Practice: ${used.toFixed(1)} mL, OVERSHOT (too high). Slow down near the end on the real ones.`:`Nice! Pink that stays = all the acid is neutralized, plus a tiny bit of extra base. Practice: ${used.toFixed(1)} mL.`,!S.over)}
+ else if(t.kind==='known'){t.status='done';t.log={vi:S.vi,vf,used,over:S.over};msg(S.over?`${t.label} logged: ${used.toFixed(1)} mL, flagged OVERSHOT (too high).`:`${t.label} logged: ${used.toFixed(1)} mL. Point added to the graph.`,!S.over)}
+ else {t.log={vi:S.vi,vf,used,over:S.over};t.status='done';msg(S.over?`Unknown logged: ${used.toFixed(1)} mL, flagged OVERSHOT (too high). Solve the case anyway.`:`Unknown logged: ${used.toFixed(1)} mL. Now solve the case on the graph.`,!S.over)}
+ S.lastUsed=used;$('vu').textContent=used.toFixed(1)+' mL';
+ S.phase='done';setInputs();$('rinse').disabled=false;drawRack();drawTable();drawGraph();hint();
+}
+function goVoid(why){
+ S.phase='void';S.cock=0;S.open=false;S.voidWhy=why;drawCock();
+ const t=S.tube;
+ t.status='void';t.log={void:true};
+ msg(why==='dry'?'The burette ran dry mid-run. Run spoiled.':(t.kind==='known'?`Overshot! Hot pink means lots of extra base, so we can't tell where the endpoint was. ${t.label} is lost.`:t.kind==='unknown'?'Overshot! Hot pink means lots of extra base. The unknown sample is spoiled, and there is no more.':'Overshot! Hot pink means lots of extra base, so we can\'t tell where the endpoint was. That was your only practice sample, so slow down near the end on the real ones.'));
+ setInputs();drawRack();drawTable();hint();
+}
+
+/* ================= hint (sticky) ================= */
+function hint(){
+ let h='';const k=tubes.filter(t=>t.kind==='known'),done=k.filter(t=>t.status).length;
+ if(S.phase==='idle'){
+  if(!tubes[0].log&&done===0)h='Start with the <b>PRACTICE</b> tube. You only get one of each sample, so go carefully.';
+  else if(done<8)h=S.burette>28?'Burette is getting low. <b>Refill</b> before the next sample.':'Tap the next <b>known</b> sample. One try each, no redos.';
+  else if(!tubes[9].log)h='All known samples done. Now titrate the <b>unknown (?)</b>. You only get one shot.';
+  else if(tubes[9].log.void)h='The unknown was spoiled. Ask your teacher (or start a new case).';
+  else h='Use your graph to <b>solve the case</b>.';
+  if(done>=4&&done<8&&!tubes[9].log&&S.burette<=28)h+=' (The unknown is unlocked too.)';
+ }
+ else if(S.phase==='read0')h='Read the burette in the <b>magnifier</b> and log the <b>initial</b> reading.';
+ else if(S.phase==='run'){
+  const f=S.mixed/S.Veq;
+  if(S.over){h=S.cock?'Too much NaOH! <b>Close the stopcock</b> now.':'Overshot. Record the <b>final</b> reading anyway. It will be too high.'}
+  else   if(S.cock===0&&S.added===0)h='Tap the <b>stopcock</b> to open it. Use <b>FAST</b> at first.';
+  else if(!S.stir&&S.added>0.5&&f<.9)h='Turn on the <b>stirrer</b> (or swirl) so the base mixes in.';
+  else if(S.cock===0&&excess()>0)h='Pink that stays? Log the <b>final</b> reading.';
+  else if(localAlpha()>.4)h='Pink flashes lasting longer? You are close. Switch to <b>SLOW</b>.';
+  else h='Watch the flask. The first <b>pink that stays</b> is the endpoint. Then close the stopcock.';
+ }
+ else if(S.phase==='done')h='Logged! Tap <b>Empty flask</b>, then pick the next sample.';
+ else if(S.phase==='void')h='Too far. Hot pink means the run is spoiled. Tap <b>Empty flask</b>.';
+ $('sticky').innerHTML=h;
+}
+
+/* ================= clipboard: graph + table ================= */
+const CB={x:20,y:342,w:600,h:448};
+(function board(){
+ let s=`<rect x="${CB.x+8}" y="${CB.y+10}" width="${CB.w}" height="${CB.h}" rx="9" fill="#000" opacity=".3" filter="url(#blur6)"/>`;
+ s+=`<rect x="${CB.x}" y="${CB.y}" width="${CB.w}" height="${CB.h}" rx="9" fill="#c79a5f"/><rect x="${CB.x}" y="${CB.y}" width="${CB.w}" height="${CB.h}" rx="9" fill="#fff" filter="url(#wood)" opacity=".6"/>`;
+ s+=`<rect x="${CB.x+12}" y="${CB.y+16}" width="${CB.w-24}" height="${CB.h-26}" fill="#fbf8ef"/><rect x="${CB.x+12}" y="${CB.y+16}" width="${CB.w-24}" height="${CB.h-26}" fill="#fff" filter="url(#paper)"/>`;
+ s+=`<rect x="${CB.x+CB.w/2-62}" y="${CB.y-8}" width="124" height="30" rx="6" fill="${G.steelH}"/>`;
+ $('board').innerHTML=s;
+})();
+const GR={x:80,y:378,w:254,h:300,xmax:0.9,ymax:45};
+const gx=c=>GR.x+c/GR.xmax*GR.w, gy=v=>GR.y+GR.h-v/GR.ymax*GR.h;
+const ix=px=>(px-GR.x)/GR.w*GR.xmax, iy=py=>(GR.y+GR.h-py)/GR.h*GR.ymax;
+function drawGraph(){
+ let s='';
+ for(let c=0;c<=0.9001;c+=0.05){const major=Math.round(c*100)%10===0;s+=`<line x1="${gx(c)}" y1="${GR.y}" x2="${gx(c)}" y2="${GR.y+GR.h}" stroke="#b7cbe0" stroke-width="${major?1:.5}"/>`;if(major&&c>0)s+=`<text x="${gx(c)}" y="${GR.y+GR.h+15}" text-anchor="middle" font-family="Courier Prime" font-size="11">${c.toFixed(1)}</text>`}
+ for(let v=0;v<=45;v+=2.5){const major=v%5===0;s+=`<line x1="${GR.x}" y1="${gy(v)}" x2="${GR.x+GR.w}" y2="${gy(v)}" stroke="#b7cbe0" stroke-width="${major?1:.5}"/>`;if(major&&v%10===0)s+=`<text x="${GR.x-6}" y="${gy(v)+4}" text-anchor="end" font-family="Courier Prime" font-size="11">${v}</text>`}
+ s+=`<line x1="${GR.x}" y1="${GR.y+GR.h}" x2="${GR.x+GR.w}" y2="${GR.y+GR.h}" stroke="#333" stroke-width="1.5"/><line x1="${GR.x}" y1="${GR.y}" x2="${GR.x}" y2="${GR.y+GR.h}" stroke="#333" stroke-width="1.5"/>`;
+ s+=`<text x="${GR.x-6}" y="${GR.y+GR.h+15}" text-anchor="end" font-family="Courier Prime" font-size="11">0</text>`;
+ s+=`<text x="${GR.x+GR.w/2}" y="${GR.y+GR.h+32}" text-anchor="middle" font-family="Courier Prime" font-weight="700" font-size="12">HCl concentration (M)</text>`;
+ s+=`<text transform="translate(${GR.x-30},${GR.y+GR.h/2}) rotate(-90)" text-anchor="middle" font-family="Courier Prime" font-weight="700" font-size="12">volume of NaOH used (mL)</text>`;
+ tubes.forEach(t=>{if(t.kind!=='known'||!t.log)return;
+  if(t.log.void){s+=`<g transform="translate(${gx(t.c)},${GR.y+GR.h-10})"><line x1="-4" y1="-4" x2="4" y2="4" stroke="#b3261e" stroke-width="2"/><line x1="4" y1="-4" x2="-4" y2="4" stroke="#b3261e" stroke-width="2"/></g>`;return}
+  s+=t.log.over?`<circle cx="${gx(t.c)}" cy="${gy(t.log.used)}" r="5" fill="#fff" stroke="#c0601a" stroke-width="2.5"/>`:`<circle cx="${gx(t.c)}" cy="${gy(t.log.used)}" r="5" fill="#1d3f8f"/>`});
+ const u=tubes[9].log;
+ if(u&&!u.void){
+  s+=`<line x1="${GR.x}" y1="${gy(u.used)}" x2="${GR.x+GR.w}" y2="${gy(u.used)}" stroke="#b3261e" stroke-width="1.6" stroke-dasharray="6 4"/>`;
+  s+=`<text x="${GR.x+GR.w-2}" y="${gy(u.used)-5}" text-anchor="end" font-family="Caveat" font-weight="700" font-size="17" fill="#b3261e">unknown: ${u.used.toFixed(1)} mL</text>`;
+  // best fit line
+  const L=S.line,m=(L.b.y-L.a.y)/(L.b.x-L.a.x||1e-6),y0=v=>L.a.y+m*(v-L.a.x);
+  s+=`<clipPath id="gclip"><rect x="${GR.x}" y="${GR.y}" width="${GR.w}" height="${GR.h}"/></clipPath><line clip-path="url(#gclip)" x1="${gx(0)}" y1="${gy(y0(0))}" x2="${gx(.9)}" y2="${gy(y0(.9))}" stroke="#2b2b2b" stroke-width="2"/>`;
+  [['a',L.a],['b',L.b]].forEach(([k,p])=>s+=`<g class="tap drag" data-h="${k}"><circle cx="${gx(p.x)}" cy="${gy(p.y)}" r="16" fill="#000" opacity="0"/><circle cx="${gx(p.x)}" cy="${gy(p.y)}" r="8" fill="#fff3a8" stroke="#2b2b2b" stroke-width="2"/></g>`);
+  // pin
+  s+=`<g class="tap drag" data-h="pin"><rect x="${gx(S.pin)-12}" y="${GR.y}" width="24" height="${GR.h+8}" fill="#000" opacity="0"/><line x1="${gx(S.pin)}" y1="${GR.y}" x2="${gx(S.pin)}" y2="${GR.y+GR.h}" stroke="#2f6b2f" stroke-width="2"/><path d="M${gx(S.pin)-8},${GR.y+GR.h+2} h16 l-8,-10z" fill="#2f6b2f"/></g>`;
+ }
+ $('graph').innerHTML=s;
+ // solve bar
+ const st=$('solveTxt');
+ if(!u)st.innerHTML=`Log the known samples, then titrate the <b>unknown</b>.`;
+ else if(u.void)st.innerHTML=`The unknown sample was spoiled, so this case can't be solved.`;
+ else if(S.solved)st.innerHTML=`Case closed. Your estimate: <b>${S.pin.toFixed(2)} M</b>.`;
+ else st.innerHTML=`Drag the <b>yellow dots</b> to fit a line. Slide the <b>green pin</b> to where it meets the red line: <b>${S.pin.toFixed(2)} M</b>`;
+ $('solveBtn').disabled=!u||u.void||S.solved;
+}
+function drawTable(){
+ let h='<tr><th>Tube</th><th>HCl (M)</th><th>Initial</th><th>Final</th><th>Used</th></tr>';
+ tubes.forEach(t=>{
+  const cur=S.tube===t&&S.phase!=='idle',L=t.log;
+  const c=t.kind==='known'?t.c.toFixed(2):t.kind==='practice'?'practice':'?';
+  let r=`<td>${t.label}</td><td>${c}</td>`;
+  if(L&&L.void)r+=`<td colspan="3" class="void">VOID</td>`;
+  else if(L)r+=`<td>${L.vi.toFixed(1)}</td><td>${L.vf.toFixed(1)}</td><td><b style="color:${L.over?'#c0601a':'inherit'}">${L.used.toFixed(1)}${L.over?'*':''}</b></td>`;
+  else if(cur&&S.vi!==null)r+=`<td>${S.vi.toFixed(1)}</td><td></td><td></td>`;
+  else r+='<td></td><td></td><td></td>';
+  h+=`<tr class="${cur?'cur':''}">${r}</tr>`});
+ h+=`<tr><td colspan="5" style="border:0;text-align:left;padding-top:8px;font-size:11.5px;color:#555">All volumes in mL. Each sample: 10.0 mL HCl + 2 drops phenolphthalein. NaOH: 0.20 M.<br><span style="color:#c0601a">* overshot: too much NaOH, so the volume is too high (open dot on graph)</span></td></tr>`;
+ $('tbl').innerHTML=h;
+}
+// dragging on graph
+let drag=null;
+function svgPt(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
+svg.addEventListener('pointerdown',e=>{const g=e.target.closest('.drag');if(!g||S.solved)return;drag=g.dataset.h;svg.setPointerCapture(e.pointerId);e.preventDefault()});
+svg.addEventListener('pointermove',e=>{if(!drag)return;const p=svgPt(e);
+ const x=Math.max(0,Math.min(.9,ix(p.x))),y=Math.max(0,Math.min(45,iy(p.y)));
+ if(drag==='pin')S.pin=Math.round(x*100)/100;else{S.line[drag]={x,y};const o=S.line[drag==='a'?'b':'a'];if(Math.abs(o.x-x)<0.05)S.line[drag].x=o.x+(x<o.x?-0.05:0.05)}
+ drawGraph()});
+const endDrag=()=>{drag=null};svg.addEventListener('pointerup',endDrag);svg.addEventListener('pointercancel',endDrag);
+$('solveBtn').onclick=()=>{
+ S.solved=true;drawGraph();
+ const est=S.pin,err=Math.abs(est-UNKNOWN)/UNKNOWN*100;
+ const good=err<=5,ok=err<=12;
+ const pts=tubes.filter(t=>t.kind==='known'&&t.status==='done').length;
+ $('card').innerHTML=`<div class="stamp ${ok?'g':''}">${good?'SOLVED':ok?'CLOSE':'COLD CASE'}</div><h2>Case report</h2>
+ <p>Your estimate: <b>${est.toFixed(2)} M</b><br>Actual concentration: <b>${UNKNOWN.toFixed(2)} M</b><br>Off by <b>${err.toFixed(0)}%</b></p>
+ <p>${good?'Excellent detective work. Careful readings and a good line make a sharp estimate.':ok?'Close. A smoother line or more data points would sharpen it.':'Way off. Check that your line follows the trend of your points and that the pin sits where the lines cross.'}</p>
+ <p style="font-size:14px;color:#555">You used ${pts} of 8 known samples.${pts<8?' Every lost point makes the graph less certain.':''}</p>
+ <div class="btns"><button class="alt" id="again">New case</button><button id="closeCard">Back to bench</button></div>`;
+ $('veil').style.display='flex';
+ $('closeCard').onclick=()=>$('veil').style.display='none';
+ $('again').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){};S.reset=true;location.reload()};
+};
+
+/* ================= main loop ================= */
+let last=performance.now(),lastLensR=null,lastBur=null;
+function loop(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(S.phase==='run'&&S.cock>0){
+  if(S.burette>=50){S.burette=50;goVoid('dry')}
+  else if(S.cock===1){S.dripT+=dt;if(S.dripT>=0.33){S.dripT=0;S.drops.push({y:TIPY+4,v:0.05})}}
+  else{const dv=1.4*dt;S.burette+=dv;S.added+=dv;S.flaskVol+=dv}
+ }
+ // drops fall
+ const ly=flaskLevel(S.flaskVol);
+ S.drops.forEach(d=>{d.y+=420*dt});
+ S.drops=S.drops.filter(d=>{if(d.y>=ly){S.burette+=d.v;S.added+=d.v;S.flaskVol+=d.v;return false}return true});
+ // mixing
+ const tau=S.stir?0.45:7;
+ S.mixed+=(S.added-S.mixed)*(1-Math.exp(-dt/tau));
+ if(S.swirlT>0)S.swirlT=Math.max(0,S.swirlT-dt);
+ if(S.stir)S.stirAng+=dt*18;
+ if(S.phase==='run'&&S.tube&&!S.over&&excess()>VOID_EXCESS){S.over=true;msg('Too much NaOH! Dark pink means past the endpoint. Record it anyway. It will be too high.');hint()}
+ if(S.phase==='run'||S.phase==='read0')$('vf').disabled=$('bf').disabled=!(S.phase==='run'&&S.cock===0&&S.added>0);
+ drawFlask();
+ if(lastBur!==S.burette){drawBurette();drawLens();lastBur=S.burette}
+ if(S.phase==='run'&&Math.random()<.05)hint();
+ requestAnimationFrame(loop);
+}
+
+/* ================= fit to screen ================= */
+function fit(){const s=Math.min(innerWidth/1280,innerHeight/800);$('stage').style.transform=`scale(${s})`;$('rot').style.display=(innerWidth<innerHeight&&innerWidth<600)?'flex':'none'}
+addEventListener('resize',fit);fit();
+/* ================= save / restore (this browser only) ================= */
+const KEY='case09-titration-v1';
+const KEEP=['burette','stock','Veq','added','mixed','flaskVol','stir','fast','phase','vi','over','line','pin','solved'];
+function save(){if(S.reset)return;try{const d={unknown:UNKNOWN,tube:S.tube?tubes.indexOf(S.tube):-1,tubes:tubes.map(t=>({status:t.status,left:t.left,log:t.log}))};KEEP.forEach(k=>d[k]=S[k]);d.added=d.mixed=Math.max(S.added,S.mixed);localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+function restore(){let d;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}if(!d||!d.tubes)return false;
+ UNKNOWN=d.unknown;tubes[9].c=UNKNOWN;d.tubes.forEach((x,i)=>Object.assign(tubes[i],x));
+ KEEP.forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});S.tube=d.tube>=0?tubes[d.tube]:null;S.cock=0;S.open=false;
+ if(S.vi!==null&&S.vi!==undefined)$('vi').value=S.vi.toFixed(1);
+ const L=S.tube&&S.tube.log;if(S.phase==='done'&&L&&!L.void){$('vf').value=L.vf.toFixed(1);$('vu').textContent=L.used.toFixed(1)+' mL'}
+ return true}
+const resumed=restore();
+applyStir();
+setInterval(save,1000);addEventListener('pagehide',save);document.addEventListener('visibilitychange',save);
+drawRack();drawCock();drawTable();drawGraph();hint();setInputs();updStock();drawBurette();drawLens();requestAnimationFrame(loop);
+if(resumed)msg('Welcome back. Your case file was saved on this device.',true);
+</script>
+</body>
+</html>

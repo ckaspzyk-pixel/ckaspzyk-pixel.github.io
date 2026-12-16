@@ -191,6 +191,28 @@
       "updated": "2026-12-15",
       "source": "A3-Review.html",
       "hidden": false
+    },
+    {
+      "class": "grade-10-science",
+      "slug": "ph-indicators-poolside-kit",
+      "added": "2026-12-16",
+      "title": "pH Indicators: Poolside Kit",
+      "description": "Test water like a lifeguard. In four short rounds, predict indicator colours, decide acid or base, narrow down a mystery sample's pH with as few drops as possible, and check whether each pool is safe for swimming.",
+      "unit": "Chemistry",
+      "updated": "2026-12-16",
+      "source": "pH Indicators Poolside Kit.html",
+      "hidden": false
+    },
+    {
+      "class": "grade-10-science",
+      "slug": "titration-practice-case-09",
+      "added": "2026-12-16",
+      "title": "Titration Practice: Case 09",
+      "description": "Solve the case of the unknown acid. Titrate HCl samples with NaOH, read the burette, watch for the phenolphthalein endpoint, then graph your results to find the unknown concentration. Your case file is saved on your own device.",
+      "unit": "Chemistry",
+      "updated": "2026-12-16",
+      "source": "Titration Practice - Case 09.html",
+      "hidden": false
     }
   ]
 }

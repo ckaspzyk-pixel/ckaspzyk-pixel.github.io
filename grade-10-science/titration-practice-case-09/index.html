@@ -51,6 +51,26 @@ button:disabled{opacity:.4;cursor:default;transform:none}
 #card .stamp{position:absolute;right:26px;top:22px;border:3px solid #b3261e;color:#b3261e;font:700 20px 'Courier Prime';letter-spacing:3px;padding:3px 10px;transform:rotate(-7deg)}
 #card .stamp.g{border-color:#2f6b2f;color:#2f6b2f}
 #card .btns{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+
+/* closer look */
+#lookBtn{position:absolute;left:626px;top:606px;width:104px;padding:6px 4px;font-size:13px;line-height:1.1;background:linear-gradient(#3a4146,#1e2427);border-color:#111}
+#lookBtn svg{display:block;margin:0 auto 2px}
+#zoom{position:absolute;left:20px;top:76px;width:600px;height:714px;background:#efe6d2;border:1px solid #a89770;box-shadow:4px 8px 22px rgba(0,0,0,.35);display:none;padding:12px 16px}
+#zoom.on{display:block}
+#zoom .zh{display:flex;align-items:baseline;gap:10px;border-bottom:1px dashed #a89770;padding-bottom:6px}
+#zoom .zh b{font:24px 'Special Elite',monospace}
+#zoom .zh span{font-size:12.5px;color:#555;flex:1}
+#zoom .zh button{font-size:13px;padding:5px 10px}
+#zwrap{position:relative;width:460px;height:460px;margin:10px auto 6px}
+#zc{width:460px;height:460px;display:block}
+#ztally{display:flex;gap:8px;justify-content:center;margin:2px 0 6px}
+#ztally div{border:1.5px solid #8f8366;background:#fffdf6;padding:3px 10px;font-size:14px;border-radius:14px}
+#ztally b{font-size:16px}
+#zstat{font:700 22px/1.12 Caveat,cursive;text-align:center;min-height:50px;color:#2b2b2b;padding:0 10px}
+#zstat em{font-style:normal;color:#c2185b}
+#zeq{text-align:center;font-size:13px;line-height:1.6;color:#444;margin-top:6px}
+#zeq .hl{background:#fff3a8;padding:1px 4px;border-radius:3px;transition:background .3s}
+#zeq .hl.on{background:#ffd35c}
 </style>
 </head>
 <body>
@@ -72,6 +92,15 @@ button:disabled{opacity:.4;cursor:default;transform:none}
 <table id="tbl"></table>
 <div id="solve"><div class="txt" id="solveTxt"></div><button id="solveBtn" disabled>Solve the case</button></div>
 
+
+<button id="lookBtn"><svg width="26" height="26" viewBox="0 0 26 26"><circle cx="10.5" cy="10.5" r="7.5" fill="#cfe3ec" fill-opacity=".35" stroke="#f2c94c" stroke-width="2.6"/><line x1="16" y1="16" x2="23" y2="23" stroke="#f2c94c" stroke-width="3.4" stroke-linecap="round"/></svg>LOOK CLOSER</button>
+<div id="zoom">
+ <div class="zh"><b>Closer look</b><span>inside the flask, zoomed in ×10,000,000</span><button class="alt" id="zclose">Close</button></div>
+ <div id="zwrap"><canvas id="zc" width="920" height="920"></canvas></div>
+ <div id="ztally"></div>
+ <div id="zstat"></div>
+ <div id="zeq">HCl(aq) + NaOH(aq) → H<sup>+</sup> + Cl¯ + Na<sup>+</sup> + OH¯ → <span class="hl" id="zhl">H<sub>2</sub>O(ℓ)</span> + NaCl(aq)<br><span style="font-size:12px;color:#666">Na<sup>+</sup> and Cl¯ just float around: together they are the salt, NaCl(aq).</span></div>
+</div>
 <div id="veil"><div id="card"></div></div>
 </div></div>
 
@@ -388,7 +417,7 @@ function hint(){
   else h='Use your graph to <b>solve the case</b>.';
   if(done>=4&&done<8&&!tubes[9].log&&S.burette<=28)h+=' (The unknown is unlocked too.)';
  }
- else if(S.phase==='read0')h='Read the burette in the <b>magnifier</b> and log the <b>initial</b> reading.';
+ else if(S.phase==='read0')h='Read the burette in the <b>magnifier</b> and log the <b>initial</b> reading.'+(S.lensSeen?'':' Tap <b>Look closer</b> to see inside the flask.');
  else if(S.phase==='run'){
   const f=S.mixed/S.Veq;
   if(S.over){h=S.cock?'Too much NaOH! <b>Close the stopcock</b> now.':'Overshot. Record the <b>final</b> reading anyway. It will be too high.'}
@@ -484,6 +513,110 @@ $('solveBtn').onclick=()=>{
  $('again').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){};S.reset=true;location.reload()};
 };
 
+
+/* ================= closer look (particle view) ================= */
+const Z={open:false,parts:[],tube:null,N0:0,spawnT:0,t:0,flashT:0,solvent:[]};
+const zc=$('zc'),zx=zc.getContext('2d');zx.setTransform(2,0,0,2,0,0);
+const ZR=222,ZC=230;
+const KIND={H:{r:11,c:'#e0533a',t:'H⁺'},Cl:{r:15,c:'#3f9a52',t:'Cl¯'},Na:{r:13,c:'#8e5bb5',t:'Na⁺'},OH:{r:15,c:'#2f6fb3',t:'OH¯'}};
+for(let i=0;i<34;i++){const a=Math.random()*6.283,d=Math.sqrt(Math.random())*(ZR-12);Z.solvent.push({x:ZC+Math.cos(a)*d,y:ZC+Math.sin(a)*d,a:Math.random()*6.283,vx:0,vy:0})}
+function zN0(){return S.tube?Math.max(2,Math.round(S.tube.c*30)):0}
+function zAdded(){if(!S.tube||!S.Veq)return 0;const N=zN0();let n=Math.floor(S.added/S.Veq*N+1e-6);if(excess()>0)n=Math.max(n,N+1);return Math.min(n,N+8)}
+function zRand(){const a=Math.random()*6.283,d=Math.sqrt(Math.random())*(ZR-24);return{x:ZC+Math.cos(a)*d,y:ZC+Math.sin(a)*d}}
+function zPart(k,pos){return{k,x:pos.x,y:pos.y,vx:(Math.random()-.5)*.6,vy:(Math.random()-.5)*.6,r:k==='W'?10:KIND[k].r,partner:null,flash:0}}
+function zBuild(){
+ Z.parts=[];Z.tube=S.tube;Z.N0=zN0();if(!S.tube||S.flaskVol<=0){Z.tube=null;return}
+ const n=zAdded(),N=Z.N0,made=Math.min(n,N);
+ for(let i=0;i<N-made;i++)Z.parts.push(zPart('H',zRand()));
+ for(let i=0;i<N;i++)Z.parts.push(zPart('Cl',zRand()));
+ for(let i=0;i<n;i++)Z.parts.push(zPart('Na',zRand()));
+ for(let i=0;i<n-made;i++)Z.parts.push(zPart('OH',zRand()));
+ for(let i=0;i<made;i++)Z.parts.push(zPart('W',zRand()));
+}
+function zCount(k){return Z.parts.filter(p=>p.k===k).length}
+function zStep(dt){
+ if(Z.tube!==S.tube||(S.tube&&S.flaskVol>0&&!Z.tube)||(!S.tube&&Z.parts.length)){zBuild()}
+ if(!Z.tube)return;
+ // spawn new NaOH as it arrives
+ const want=zAdded();if(zCount('Na')>want){zBuild();return}
+ Z.spawnT-=dt;
+ if(zCount('Na')<want&&Z.spawnT<=0){Z.spawnT=.16;const x=ZC+(Math.random()-.5)*50;
+  const na=zPart('Na',{x:x-12,y:ZC-ZR+26}),oh=zPart('OH',{x:x+12,y:ZC-ZR+28});na.vy=oh.vy=2.2;Z.parts.push(na,oh)}
+ const pull=S.stir?0.22:0.07,jit=S.stir?0.5:0.25;
+ const freeH=Z.parts.filter(p=>p.k==='H'&&!p.taken);
+ Z.parts.forEach(p=>{
+  p.vx+=(Math.random()-.5)*jit;p.vy+=(Math.random()-.5)*jit;
+  if(S.stir){const dx=p.x-ZC,dy=p.y-ZC;p.vx+=-dy*0.0008-dx*0.00012;p.vy+=dx*0.0008-dy*0.00012}
+  if(p.k==='OH'){
+   if(p.partner&&!Z.parts.includes(p.partner))p.partner=null;
+   if(!p.partner){let best=null,bd=1e9;freeH.forEach(h=>{if(h.taken)return;const d=Math.hypot(h.x-p.x,h.y-p.y);if(d<bd){bd=d;best=h}});if(best){p.partner=best;best.taken=true}}
+   if(p.partner){const h=p.partner,dx=h.x-p.x,dy=h.y-p.y,d=Math.hypot(dx,dy)||1;p.vx+=dx/d*pull;p.vy+=dy/d*pull;h.vx-=dx/d*pull*.5;h.vy-=dy/d*pull*.5}
+  }
+  p.vx*=.9;p.vy*=.9;p.x+=p.vx*dt*60;p.y+=p.vy*dt*60;
+  const dx=p.x-ZC,dy=p.y-ZC,d=Math.hypot(dx,dy),m=ZR-p.r-4;
+  if(d>m){p.x=ZC+dx/d*m;p.y=ZC+dy/d*m;p.vx*=-.5;p.vy*=-.5}
+  if(p.flash>0)p.flash=Math.max(0,p.flash-dt*.5);
+ });
+ // keep ions spread out (soft push apart), except a hunting OH¯ and its H⁺
+ const P=Z.parts;for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j];if(a.partner===b||b.partner===a)continue;
+  const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,m=a.r+b.r+30;if(d<m){const f=(m-d)/m*.45;a.vx-=dx/d*f;a.vy-=dy/d*f;b.vx+=dx/d*f;b.vy+=dy/d*f}}
+ // reactions
+ Z.parts.filter(p=>p.k==='OH'&&p.partner).forEach(p=>{const h=p.partner;if(Math.hypot(h.x-p.x,h.y-p.y)<p.r+h.r-6){
+  Z.parts=Z.parts.filter(q=>q!==p&&q!==h);const w=zPart('W',{x:(p.x+h.x)/2,y:(p.y+h.y)/2});w.flash=1;Z.parts.push(w);Z.flashT=1}});
+ if(Z.flashT>0)Z.flashT=Math.max(0,Z.flashT-dt*1.5);
+ Z.solvent.forEach(w=>{w.vx+=(Math.random()-.5)*.3;w.vy+=(Math.random()-.5)*.3;w.vx*=.9;w.vy*=.9;w.x+=w.vx;w.y+=w.vy;w.a+=w.vx*.05;const dx=w.x-ZC,dy=w.y-ZC,d=Math.hypot(dx,dy);if(d>ZR-10){w.x=ZC+dx/d*(ZR-10);w.y=ZC+dy/d*(ZR-10)}});
+}
+function zWater(x,y,a,alpha,hl){
+ zx.save();zx.translate(x,y);zx.rotate(a);zx.globalAlpha=alpha;
+ if(hl>0){zx.beginPath();zx.arc(0,0,16+10*(1-hl),0,6.283);zx.strokeStyle=`rgba(255,200,40,${hl})`;zx.lineWidth=3;zx.stroke()}
+ zx.fillStyle='#f4f7f9';zx.strokeStyle='#8aa0ad';zx.lineWidth=1;
+ [[-7,6],[7,6]].forEach(([hx,hy])=>{zx.beginPath();zx.arc(hx,hy,4.6,0,6.283);zx.fill();zx.stroke()});
+ zx.beginPath();zx.arc(0,0,8,0,6.283);zx.fillStyle='#7fb2d6';zx.fill();zx.strokeStyle='#4f7f9e';zx.stroke();
+ zx.restore();
+}
+function zDraw(){
+ zx.clearRect(0,0,460,460);
+ zx.save();zx.beginPath();zx.arc(ZC,ZC,ZR,0,6.283);zx.clip();
+ const pa=pinkAlpha()*.75;
+ const g=zx.createRadialGradient(ZC-60,ZC-60,20,ZC,ZC,ZR);
+ g.addColorStop(0,pa>0?`rgba(255,${Math.round(225-90*pa)},${Math.round(235-60*pa)},1)`:'#f6fbfd');g.addColorStop(1,pa>0?`rgba(${Math.round(245-40*pa)},${Math.round(170-100*pa)},${Math.round(205-60*pa)},1)`:'#d9e8ef');
+ zx.fillStyle=g;zx.fillRect(0,0,460,460);
+ Z.solvent.forEach(w=>zWater(w.x,w.y,w.a,.28,0));
+ if(!Z.tube){zx.restore();zFrame();return}
+ Z.parts.filter(p=>p.k==='W').forEach(p=>{zx.save();zx.translate(p.x,p.y);zx.scale(1.3,1.3);zWater(0,0,p.vx*.2,1,p.flash);zx.restore();zx.fillStyle='#2b4a5e';zx.font='700 9px "Courier Prime",monospace';zx.textAlign='center';zx.textBaseline='middle';zx.fillText('H₂O',p.x,p.y+20)});
+ const lone=zCount('H')===0;Z.parts.filter(p=>p.k!=='W').forEach(p=>{const K=KIND[p.k];
+  if(lone&&p.k==='OH'){zx.beginPath();zx.arc(p.x,p.y,p.r+7+2*Math.sin(performance.now()/200),0,6.283);zx.strokeStyle='rgba(214,40,130,.8)';zx.lineWidth=3;zx.stroke()}
+  zx.beginPath();zx.arc(p.x+1.5,p.y+2,p.r,0,6.283);zx.fillStyle='rgba(0,0,0,.15)';zx.fill();
+  const gg=zx.createRadialGradient(p.x-p.r*.35,p.y-p.r*.4,1,p.x,p.y,p.r);gg.addColorStop(0,'#fff');gg.addColorStop(.25,K.c);gg.addColorStop(1,K.c);
+  zx.beginPath();zx.arc(p.x,p.y,p.r,0,6.283);zx.fillStyle=gg;zx.fill();
+  zx.fillStyle='#fff';zx.font=`700 ${p.k==='H'?10:11}px "Courier Prime",monospace`;zx.textAlign='center';zx.textBaseline='middle';zx.fillText(K.t,p.x,p.y+.5)});
+ zx.restore();zFrame();
+}
+function zFrame(){
+ zx.beginPath();zx.arc(ZC,ZC,ZR+4,0,6.283);zx.lineWidth=10;zx.strokeStyle='#2b3235';zx.stroke();
+ zx.beginPath();zx.arc(ZC,ZC,ZR+9,0,6.283);zx.lineWidth=2;zx.strokeStyle='#b08d3c';zx.stroke();
+ zx.beginPath();zx.arc(ZC,ZC,ZR-6,3.6,4.4);zx.lineWidth=6;zx.strokeStyle='rgba(255,255,255,.55)';zx.lineCap='round';zx.stroke();
+ if(!Z.tube){zx.fillStyle='#555';zx.font='700 26px Caveat,cursive';zx.textAlign='center';zx.fillText('Pick a sample from the rack,',ZC,ZC-10);zx.fillText('then look inside.',ZC,ZC+20)}
+}
+let zLastTxt='';
+function zText(){
+ if(!Z.tube){$('ztally').innerHTML='';$('zstat').innerHTML='';return}
+ const h=zCount('H'),oh=zCount('OH'),w=zCount('W'),na=zCount('Na');
+ $('ztally').innerHTML=`<div>H<sup>+</sup> left: <b>${h}</b></div><div>OH¯ added: <b>${na}</b></div><div>new H<sub>2</sub>O: <b>${w}</b></div>`;
+ const nm=S.tube.kind==='known'?`Sample ${S.tube.label} (${S.tube.c.toFixed(2)} M)`:S.tube.kind==='practice'?'The practice sample':'The unknown';
+ let t;
+ if(na===0)t=`${nm} starts with <b>${Z.N0} H⁺</b> ions. More concentrated acid = more H⁺ = more NaOH needed.`;
+ else if(h>0&&oh===0)t=`Each OH¯ grabs an H⁺ to make water. ${h} H⁺ still left, so it's acidic and stays clear.`;
+ else if(h>0)t=`New OH¯ arriving... each one will grab an H⁺ and make water.`;
+ else if(oh===0)t=`Every H⁺ is used up. H⁺ and OH¯ cancel out: neutral, pH 7.`;
+ else if(oh<=1)t=`One extra OH¯ with no H⁺ left to grab. It's now basic, so <em>phenolphthalein turns pink!</em>`;
+ else t=`${oh} extra OH¯ ions. Very basic, so <em>dark pink</em>. That's past the endpoint.`;
+ if(t!==zLastTxt){$('zstat').innerHTML=t;zLastTxt=t}
+ $('zhl').classList.toggle('on',Z.flashT>0);
+}
+function zToggle(o){Z.open=o===undefined?!Z.open:o;$('zoom').classList.toggle('on',Z.open);$('lookBtn').lastChild.textContent=Z.open?'CLOSE LOOK':'LOOK CLOSER';if(Z.open){S.lensSeen=true;zBuild();zLastTxt=''}hint()}
+$('lookBtn').onclick=()=>zToggle();$('zclose').onclick=()=>zToggle(false);
+
 /* ================= main loop ================= */
 let last=performance.now(),lastLensR=null,lastBur=null;
 function loop(now){
@@ -505,6 +638,7 @@ function loop(now){
  if(S.phase==='run'&&S.tube&&!S.over&&excess()>VOID_EXCESS){S.over=true;msg('Too much NaOH! Dark pink means past the endpoint. Record it anyway. It will be too high.');hint()}
  if(S.phase==='run'||S.phase==='read0')$('vf').disabled=$('bf').disabled=!(S.phase==='run'&&S.cock===0&&S.added>0);
  drawFlask();
+ if(Z.open){zStep(dt);zDraw();zText()}
  if(lastBur!==S.burette){drawBurette();drawLens();lastBur=S.burette}
  if(S.phase==='run'&&Math.random()<.05)hint();
  requestAnimationFrame(loop);

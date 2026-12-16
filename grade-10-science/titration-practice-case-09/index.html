@@ -93,6 +93,7 @@ button:disabled{opacity:.4;cursor:default;transform:none}
 <div id="solve"><div class="txt" id="solveTxt"></div><button id="solveBtn" disabled>Solve the case</button></div>
 
 
+<button class="alt" id="resetBtn" style="position:absolute;left:690px;top:16px;font-size:13px;padding:6px 12px">↺ Start over</button>
 <button id="lookBtn"><svg width="26" height="26" viewBox="0 0 26 26"><circle cx="10.5" cy="10.5" r="7.5" fill="#cfe3ec" fill-opacity=".35" stroke="#f2c94c" stroke-width="2.6"/><line x1="16" y1="16" x2="23" y2="23" stroke="#f2c94c" stroke-width="3.4" stroke-linecap="round"/></svg>LOOK CLOSER</button>
 <div id="zoom">
  <div class="zh"><b>Closer look</b><span>inside the flask, zoomed in ×10,000,000</span><button class="alt" id="zclose">Close</button></div>
@@ -615,7 +616,13 @@ function zText(){
  $('zhl').classList.toggle('on',Z.flashT>0);
 }
 function zToggle(o){Z.open=o===undefined?!Z.open:o;$('zoom').classList.toggle('on',Z.open);$('lookBtn').lastChild.textContent=Z.open?'CLOSE LOOK':'LOOK CLOSER';if(Z.open){S.lensSeen=true;zBuild();zLastTxt=''}hint()}
-$('lookBtn').onclick=()=>zToggle();$('zclose').onclick=()=>zToggle(false);
+$('lookBtn').onclick=()=>zToggle();
+$('resetBtn').onclick=()=>{
+ $('card').innerHTML=`<div class="stamp">RESET?</div><h2>Start over?</h2><p>This erases your whole case file: every reading, your graph and your answer. You get fresh samples, a full NaOH bottle and a <b>new unknown</b>.</p><div class="btns"><button class="alt" id="rsNo">Cancel</button><button id="rsYes">Yes, start over</button></div>`;
+ $('veil').style.display='flex';
+ $('rsNo').onclick=()=>$('veil').style.display='none';
+ $('rsYes').onclick=()=>{S.reset=true;try{localStorage.removeItem(KEY)}catch(e){};location.reload()};
+};$('zclose').onclick=()=>zToggle(false);
 
 /* ================= main loop ================= */
 let last=performance.now(),lastLensR=null,lastBur=null;

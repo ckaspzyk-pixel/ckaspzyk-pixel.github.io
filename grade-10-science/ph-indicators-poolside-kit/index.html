@@ -182,7 +182,8 @@ const dark=h=>{const n=parseInt(h.slice(1),16);return .299*(n>>16)+.587*(n>>8&25
 /* state */
 let S;
 function reset(){S={r:0,i:0,drops:[],pred:null,done:false,verdict:null,stars:0,score:[[],[],[],[]],msg:'',newDrop:false}}
-function startItem(){S.drops=[];S.pred=null;S.done=false;S.msg='';S.newDrop=false}
+function startItem(){S.drops=[];S.pred=null;S.done=false;S.msg='';S.newDrop=false;S.restarted=false}
+function restartSample(){S.drops=[];S.restarted=true;S.newDrop=false;say('Fresh test tubes! Look at the chart and pick the indicator that will tell you the most.');render()}
 reset();
 const R=()=>ROUNDS[S.r],IT=()=>R().items[S.i];
 const pending=()=>S.drops.find(d=>!d.read);
@@ -252,7 +253,9 @@ function render(){
   else if(S.done)a=`<button class="btn" id="next">${S.i<r.items.length-1?'Next sample →':S.r<ROUNDS.length-1?'Next round →':'Finish →'}</button>`;
   else if(S.r===1)a=`<button class="btn alt" data-v="acidic">It's acidic</button><button class="btn alt" data-v="basic">It's basic</button>`;
   else if(S.r===3)a=`<button class="btn alt" data-v="acid">Too acidic</button><button class="btn alt" data-v="ok">Just right</button><button class="btn alt" data-v="base">Too basic</button>`;
+  if(S.r>0&&!S.done&&S.drops.length)a+=`<button class="btn alt" id="restart" style="margin-left:auto;${S.drops.length>=MAXDROPS?'background:var(--coral);color:#fff':''}">↺ Restart this sample</button>`;
   $('acts').innerHTML=a;
+  const rs=$('restart');if(rs)rs.onclick=restartSample;
   document.querySelectorAll('#acts .chip').forEach(e=>e.onclick=()=>predict(e.dataset.c));
   document.querySelectorAll('#acts [data-v]').forEach(e=>e.onclick=()=>verdict(e.dataset.v));
   const nx=$('next');if(nx)nx.onclick=next;
@@ -282,7 +285,7 @@ function addDrop(k){
   const w=pending();
   if(w){say(`First read your <b>${IND[w.k].n}</b> test: tap the part of its chart row that matches the colour in the tube.`);render();return}
   if(S.drops.find(d=>d.k===k)){say(`You already tested with ${IND[k].n}. Another drop gives the same colour.`);render();return}
-  if(S.drops.length>=MAXDROPS){say('Your test tube rack is full. Use what you have to decide.');render();return}
+  if(S.drops.length>=MAXDROPS){say('Your test tube rack is full. Tap <b>↺ Restart this sample</b> to empty it and try again with fewer, better-chosen indicators.');render();return}
   dropFx(k,()=>{S.drops.push({k,read:false});S.newDrop=true;
     const c=IND[k].s[segOf(k,IT().pH)][3];
     say(`It turned <b>${c}</b>. Find that colour on the <b>${IND[k].n}</b> row and tap it.`);render()})}
@@ -317,9 +320,9 @@ function verdict(v){
   finish(`<span class="good">✓ ${it.name} is ${words[v]}.</span> ${it.real?`The label says <b>${it.real}, pH ${it.pH}</b>.`:`Its real pH is <b>${it.pH}</b>.${fix}`}`);
   render()}
 function finish(t){
-  const it=IT(),n=S.drops.length,st=starsFor(n,it.min);
+  const it=IT(),n=S.drops.length,st=S.restarted?1:starsFor(n,it.min);
   S.done=true;S.stars+=st;S.score[S.r].push(st);
-  say(`${t}<br>${n} drop${n>1?'s':''} · ${'★'.repeat(st)}${st<3?` (fewest possible: ${it.min})`:''}`)}
+  say(`${t}<br>${n} drop${n>1?'s':''} · ${'★'.repeat(st)}${S.restarted?' (restarted)':''}${st<3?` (fewest possible: ${it.min})`:''}`)}
 function next(){if(S.i<R().items.length-1)S.i++;else{S.r++;S.i=0}startItem();render()}
 render();
 }
